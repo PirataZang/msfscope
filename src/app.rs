@@ -1267,9 +1267,17 @@ impl App {
                 }
                 self.typed();
             }
-            KeyCode::Backspace => {
+            _ if erases(&key) => {
+                // Ctrl+W, Ctrl+Backspace e Alt+Backspace apagam a palavra
+                let word = key.code == KeyCode::Char('w')
+                    || key.code == KeyCode::Backspace && !key.modifiers.is_empty();
                 if let Some(b) = self.edit_buf() {
-                    b.pop();
+                    if word {
+                        let keep = b.trim_end().trim_end_matches(|c: char| !c.is_whitespace());
+                        b.truncate(keep.len());
+                    } else {
+                        b.pop();
+                    }
                 }
                 self.typed();
             }
@@ -1297,6 +1305,14 @@ impl App {
             self.edit_key(key);
         } else if self.overlay.is_some() {
             self.overlay_key(key.code);
+        } else if erases(&key)
+            && self.sec.is_list()
+            && self.foc == Focus::Main
+            && !self.query.is_empty()
+        {
+            // apagar com a busca já confirmada volta a editar o texto
+            self.start_edit(Edit::Query);
+            self.edit_key(key);
         } else if ctrl {
             if key.code == KeyCode::Char('p') {
                 self.open(Overlay::Palette);
@@ -1497,6 +1513,16 @@ impl App {
     }
 }
 
+/// Teclas de apagar. Alguns terminais mandam Ctrl+H no lugar do Backspace. O cursor fica sempre
+/// no fim do texto, então Delete apaga como o Backspace.
+fn erases(key: &KeyEvent) -> bool {
+    match key.code {
+        KeyCode::Backspace | KeyCode::Delete => true,
+        KeyCode::Char('h' | 'w') => key.modifiers.contains(KeyModifiers::CONTROL),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1543,6 +1569,36 @@ mod tests {
         assert_eq!((a.sec, a.visible().len()), (Sec::Busca, 1));
         keys(&mut a, "\nx");
         assert_eq!(a.visible().len(), 4);
+    }
+
+    #[test]
+    fn every_erase_key_works_in_the_search() {
+        let press = |a: &mut App, c, m| a.on_key(KeyEvent::new(c, m));
+        let (none, ctrl, alt) = (KeyModifiers::NONE, KeyModifiers::CONTROL, KeyModifiers::ALT);
+        for (code, mods, left) in [
+            (KeyCode::Backspace, none, "smb açã"),
+            (KeyCode::Delete, none, "smb açã"),
+            (KeyCode::Char('h'), ctrl, "smb açã"),
+            (KeyCode::Char('w'), ctrl, "smb "),
+            (KeyCode::Backspace, ctrl, "smb "),
+            (KeyCode::Backspace, alt, "smb "),
+            (KeyCode::Char('u'), ctrl, ""),
+        ] {
+            let mut a = app();
+            keys(&mut a, "/smb ação");
+            press(&mut a, code, mods);
+            assert_eq!(a.query, left, "{code:?} {mods:?}");
+        }
+        // depois do Enter, apagar reabre a busca; vazia, a tecla não faz nada
+        let mut a = app();
+        keys(&mut a, "/ab\n");
+        assert!(a.edit.is_none());
+        press(&mut a, KeyCode::Backspace, none);
+        assert_eq!((a.query.as_str(), a.edit), ("a", Some(Edit::Query)));
+        keys(&mut a, "\n");
+        a.query.clear();
+        press(&mut a, KeyCode::Backspace, none);
+        assert!(a.edit.is_none());
     }
 
     #[test]
