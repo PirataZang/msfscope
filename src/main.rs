@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
-use std::io::{self, IsTerminal};
+use std::io::{self, IsTerminal, Write};
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use msfscope::app::App;
@@ -72,6 +73,14 @@ fn run() -> io::Result<()> {
         if let Err(e) = term.draw(|f| ui::draw(f, &mut app)) {
             break Err(e);
         }
+        if let Some(text) = app.clip.take() {
+            app.say(if copy(&text) {
+                "Copiado"
+            } else {
+                "Enviado ao terminal para copiar (se ele aceitar OSC 52)"
+            });
+            continue;
+        }
         if !event::poll(Duration::from_millis(200))? {
             continue;
         }
@@ -96,6 +105,7 @@ fn handle_mouse(app: &mut App, m: event::MouseEvent) {
             if let Some((_, hit)) = app
                 .hits
                 .iter()
+                .rev()
                 .find(|(r, _)| {
                     m.column >= r.x
                         && m.column < r.x + r.width
@@ -107,10 +117,42 @@ fn handle_mouse(app: &mut App, m: event::MouseEvent) {
                 app.on_hit(hit);
             }
         }
-        MouseEventKind::ScrollDown => app.detail_scroll = app.detail_scroll.saturating_add(1),
-        MouseEventKind::ScrollUp => app.detail_scroll = app.detail_scroll.saturating_sub(1),
+        MouseEventKind::ScrollDown => app.wheel(1),
+        MouseEventKind::ScrollUp => app.wheel(-1),
         _ => {}
     }
+}
+
+/// Põe `text` na área de transferência pelo programa do sistema. Sem nenhum,
+/// pede ao próprio terminal (OSC 52) e devolve false: não há confirmação.
+fn copy(text: &str) -> bool {
+    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+    let tools: &[(&str, &[&str])] = &[
+        ("wl-copy", &[]),
+        ("xclip", &["-selection", "clipboard"]),
+        ("xsel", &["-ib"]),
+        ("pbcopy", &[]),
+    ];
+    for (cmd, args) in tools.iter().skip(usize::from(!wayland)) {
+        let child = Command::new(cmd)
+            .args(*args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        let Ok(mut child) = child else { continue };
+        let sent = child
+            .stdin
+            .take()
+            .is_some_and(|mut i| i.write_all(text.as_bytes()).is_ok());
+        if sent && child.wait().is_ok_and(|s| s.success()) {
+            return true;
+        }
+    }
+    let mut out = io::stdout();
+    let _ = write!(out, "\x1b]52;c;{}\x07", util::base64(text.as_bytes()));
+    let _ = out.flush();
+    false
 }
 
 fn restore() -> io::Result<()> {

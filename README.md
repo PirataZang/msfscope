@@ -2,8 +2,7 @@
 
 TUI para buscar, explicar e preparar módulos do Metasploit Framework, sem
 decorar nomes de módulo nem ficar lendo `search` no console. Irmão do
-[nscope](https://github.com/) (que faz o mesmo para o nmap), com tema vermelho
-e escuro.
+[nscope](https://github.com/) (que faz o mesmo para o nmap).
 
 A navegação e as dicas de tecla são em português. Tudo que vem do Metasploit
 (nomes de módulo, descrições, options, ranks) fica em inglês, igual ao
@@ -17,10 +16,20 @@ msfconsole.
   de tipo, plataforma, rank, check e ano. O painel ao lado explica em português
   o que o tipo, o rank e o check significam, com a descrição original embaixo.
 - **Favoritos**: marque um módulo com `f` e ele fica salvo em disco, com os
-  mesmos filtros da Busca.
+  mesmos filtros da Busca. `n` escreve uma nota no módulo.
+- **Usar**: preencha as options, escolha payload e target e copie os comandos
+  prontos com `y`. `p` faz um `setg`: o valor passa a valer para os outros
+  módulos. As options são um conjunto comum por tipo de módulo; o catálogo não
+  traz a lista exata, então confira com `show options`.
+- **Scripts**: `s` em Usar guarda os comandos num `.rc`. A tela Scripts mostra o
+  arquivo e copia a linha `msfconsole -q -r` que o executa.
+- **Hosts**: cadastre alvos por workspace e marque com `m` os que vão para o
+  `RHOSTS`.
 
-As abas **Usar**, **Resultados**, **Sessões** e **Shell** já têm a interface
-montada; ligar a execução ao Metasploit é o próximo passo.
+**Jobs**, **Sessões** e **Console** têm o lugar reservado e avisam que dependem
+do `msfrpcd`, que ainda não foi ligado.
+
+Tudo é salvo em `Documentos/msfscope`, em arquivos de texto.
 
 ## Requisitos
 
@@ -44,7 +53,7 @@ Sem esse arquivo, a Busca abre vazia e avisa.
 ### A partir do código
 
 ```sh
-git clone <url-do-repo> msfscope
+git clone https://github.com/PirataZang/msfscope msfscope
 cd msfscope
 cargo install --path .
 ```
@@ -69,18 +78,31 @@ msfscope
 
 Dentro da TUI:
 
-| Tecla        | O que faz                                        |
-| ------------ | ------------------------------------------------ |
-| `↑` `↓`      | navega a lista (ou `j` / `k`)                     |
-| `/`          | busca por nome, CVE, porta ou serviço            |
-| `←` `→`      | escolhe o filtro; `espaço` muda o valor          |
-| `f`          | favorita ou desfavorita o módulo                 |
-| `Enter`      | abre o módulo escolhido na aba Usar              |
-| `x`          | limpa a busca e os filtros                        |
-| `Tab`        | próxima aba (`Shift+Tab` volta)                   |
-| `q`          | sai (`Ctrl+C` também)                             |
+| Tecla             | O que faz                                          |
+| ----------------- | -------------------------------------------------- |
+| `→` ou `Enter`    | entra na próxima coluna                            |
+| `←` ou `Esc`      | volta por onde você veio                           |
+| `↑` `↓`           | move ou rola (ou `j` / `k`)                        |
+| `1` a `9`         | pula para a seção (`Tab` vai para a próxima)       |
+| `Espaço`          | lista o que dá para fazer naquele momento          |
+| `Ctrl+P` ou `:`   | vai direto a um módulo, seção, workspace ou tema   |
+| `/`               | busca por nome, CVE, porta ou serviço              |
+| `t` `x` `o`       | filtros, limpar, ordenar                           |
+| `f` `n`           | favorita e anota o módulo                          |
+| `[` `]`           | troca a aba do detalhe                             |
+| `y` `s` `p`       | em Usar: copia, guarda no script, `setg`           |
+| `m` `a` `n` `d`   | em Hosts: marca um, marca todos, cria, remove      |
+| `w`               | troca de workspace                                 |
+| `z`               | amplia a coluna em foco                            |
+| `T`               | troca o tema (ameixa, lagoa, papel)                |
+| `?`               | ajuda                                              |
+| `q` ou `Ctrl+C`   | sai                                                |
 
-O mouse funciona para clicar nas abas, nos filtros e nas linhas da lista.
+A busca aceita os operadores do msfconsole: `type:`, `platform:`, `cve:`,
+`port:`, `rank:` e `name:`. Exemplo: `type:exploit cve:2017 smb`.
+
+O mouse funciona nas seções, listas, abas e dicas do rodapé. As cores pedem um
+terminal truecolor; sem ele, o msfscope usa 256 cores, e com `NO_COLOR`, nenhuma.
 
 Linha de comando:
 

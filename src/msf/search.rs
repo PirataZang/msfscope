@@ -1,6 +1,7 @@
 //! Busca e filtros sobre o catálogo (lógica pura).
 
 use super::catalog::Module;
+use super::rank::rank_name;
 
 #[derive(Clone, Debug, Default)]
 pub struct Filters {
@@ -53,34 +54,48 @@ impl Filters {
     }
 }
 
-/// Casa a busca com nome, fullname, descrição, referências (CVE) ou porta.
+/// Todas as palavras da busca precisam casar. Aceita os operadores do `search`
+/// do msfconsole: `type:`, `platform:`, `cve:`, `port:`, `rank:` e `name:`.
 fn matches(m: &Module, q: &str) -> bool {
-    if q.is_empty() {
-        return true;
-    }
-    let q = q.to_lowercase();
+    q.to_lowercase().split_whitespace().all(|w| {
+        let has = |s: &str, v: &str| s.to_lowercase().contains(v);
+        match w.split_once(':') {
+            Some(("type", v)) => m.mtype.starts_with(v),
+            Some(("platform", v)) => has(&m.platform, v),
+            Some(("cve", v)) => m
+                .cve_list()
+                .iter()
+                .any(|c| has(c.trim_start_matches("CVE-"), v)),
+            Some(("port", v)) => m.rport.is_some_and(|p| p.to_string() == v),
+            Some(("rank", v)) => rank_name(m.rank).starts_with(v),
+            Some(("name", v)) => has(&m.fullname, v) || has(&m.name, v),
+            _ => word(m, w),
+        }
+    })
+}
+
+/// Casa uma palavra com nome, fullname, descrição, referências (CVE) ou porta.
+fn word(m: &Module, q: &str) -> bool {
     if let Ok(port) = q.parse::<i64>()
         && m.rport == Some(port)
     {
         return true;
     }
-    m.fullname.to_lowercase().contains(&q)
-        || m.name.to_lowercase().contains(&q)
-        || m.description.to_lowercase().contains(&q)
-        || m.references.iter().any(|r| r.to_lowercase().contains(&q))
+    m.fullname.to_lowercase().contains(q)
+        || m.name.to_lowercase().contains(q)
+        || m.description.to_lowercase().contains(q)
+        || m.references.iter().any(|r| r.to_lowercase().contains(q))
 }
 
 /// Peso de relevância: acerto no nome/fullname vem antes do resto.
 fn score(m: &Module, q: &str) -> u8 {
-    if q.is_empty() {
-        return 0;
-    }
-    let q = q.to_lowercase();
-    if m.fullname.to_lowercase().contains(&q) || m.name.to_lowercase().contains(&q) {
-        0
-    } else {
-        1
-    }
+    let (full, name) = (m.fullname.to_lowercase(), m.name.to_lowercase());
+    let hit = q
+        .to_lowercase()
+        .split_whitespace()
+        .filter(|w| !w.contains(':'))
+        .all(|w| full.contains(w) || name.contains(w));
+    u8::from(!hit)
 }
 
 /// Índices dos módulos que passam na busca e nos filtros, ordenados por
@@ -92,11 +107,7 @@ pub fn search(mods: &[Module], query: &str, f: &Filters) -> Vec<usize> {
         .filter(|(_, m)| f.keeps(m) && matches(m, query))
         .map(|(i, _)| i)
         .collect();
-    hits.sort_by(|&a, &b| {
-        score(&mods[a], query)
-            .cmp(&score(&mods[b], query))
-            .then_with(|| mods[a].fullname.cmp(&mods[b].fullname))
-    });
+    hits.sort_by_cached_key(|&i| (score(&mods[i], query), mods[i].fullname.clone()));
     hits
 }
 
@@ -116,6 +127,16 @@ mod tests {
         assert_eq!(hit("eternalblue").len(), 1);
         assert_eq!(hit("CVE-2017-0144").len(), 1);
         assert_eq!(hit("445").len(), 1);
+    }
+
+    #[test]
+    fn words_combine_and_msf_operators_work() {
+        let m = fixture();
+        let hit = |q: &str| search(&m, q, &Filters::default()).len();
+        assert_eq!(hit("windows eternalblue"), 1);
+        assert_eq!(hit("type:exploit cve:2017"), 1);
+        assert_eq!(hit("port:445"), 1);
+        assert_eq!(hit("type:auxiliary eternalblue"), 0);
     }
 
     #[test]

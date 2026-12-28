@@ -1,0 +1,28 @@
+---
+source: src/ui/snapshots.rs
+expression: "render(80, 24, |a| keys(a, \"2\\n\"))"
+---
+ ◆ default  Busca › scanner/ssh/ssh_login                             4 módulos
+╭──────────────────────────╮╭─ scanner/ssh/ssh_login ──────────────────────────╮
+│ / buscar (nome, CVE, po… ││                                                  │
+╰─ t filtros · ordem: re… ─╯│    ▄▄██████▄▄       auxiliary                    │
+╭─ Busca ───────── 4 de 4 ─╮│  ▄████████████▄                                  │
+│▌  …nner/ssh/ssh_login  — ││ ▄██████████████▄   normal                        │
+│   …sftpd_234_backdoor  ✓ ││ ▀██████████████▀   1999                          │
+│   …17_010_eternalblue  ✓ ││  ▀████████████▀    CVE-1999-0502                 │
+│   multi/gather/env     — ││    ▀▀██████▀▀                                    │
+│                          ││                                                  │
+│                          ││ Info  Options  Targets  Refs  Nota               │
+│                          ││ ━━━━  ───────  ───────  ────  ────               │
+│                          ││                                                  │
+│                          ││ SSH Login Check Scanner                          │
+│                          ││ Varre, coleta ou testa sem necessariamente       │
+│                          ││ explorar.                                        │
+│                          ││                                                  │
+│                          ││ Rank        normal                               │
+│                          ││             Comum: funciona, mas depende do      │
+│                          ││             alvo.                                │
+│                          ││ Check       não há teste prévio; só rodando para │
+│                          ││             saber                                │
+╰──────────────────────────╯╰─────────────────────────────────────────────────↓╯
+ DETALHE  Enter usar  Esc voltar  / buscar  f favoritar   Espaço ações  ? ajuda

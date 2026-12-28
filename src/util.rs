@@ -9,7 +9,7 @@ fn is_invisible(c: char) -> bool {
         | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}' | '\u{E0000}'..='\u{E007F}')
 }
 
-fn clean_char(c: char) -> char {
+pub fn clean_char(c: char) -> char {
     match c {
         '\t' => ' ',
         c if c.is_control() || is_invisible(c) => '·',
@@ -92,6 +92,44 @@ pub fn truncate(s: &str, width: usize) -> String {
     out
 }
 
+/// Corta o começo de `s`, pondo `…` na frente. Em nome de módulo o fim é o que importa.
+pub fn truncate_left(s: &str, width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+    let total: usize = s.chars().map(|c| c.width().unwrap_or(0)).sum();
+    if total <= width {
+        return s.to_string();
+    }
+    let mut keep = Vec::new();
+    let mut w = 1;
+    for c in s.chars().rev() {
+        w += c.width().unwrap_or(0);
+        if w > width {
+            break;
+        }
+        keep.push(c);
+    }
+    std::iter::once('…').chain(keep.into_iter().rev()).collect()
+}
+
+/// Base64 padrão, para o OSC 52.
+pub fn base64(data: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for c in data.chunks(3) {
+        let n = u32::from(c[0]) << 16
+            | u32::from(*c.get(1).unwrap_or(&0)) << 8
+            | u32::from(*c.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            if i <= c.len() {
+                out.push(char::from(ABC[(n >> (18 - 6 * i) & 63) as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
 /// Devolve o arquivo ao usuário do sudo (senão ficaria com dono root). Sem sudo, nada.
 pub fn give_back(path: &std::path::Path) {
     #[cfg(unix)]
@@ -160,6 +198,13 @@ mod tests {
     }
 
     #[test]
+    fn base64_com_e_sem_sobra() {
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"f"), "Zg==");
+    }
+
+    #[test]
     fn wrap_e_truncate() {
         assert_eq!(
             wrap("um dois tres quatro", 9),
@@ -167,5 +212,7 @@ mod tests {
         );
         assert_eq!(truncate("abcdef", 4), "abc…");
         assert_eq!(truncate("abc", 4), "abc");
+        assert_eq!(truncate_left("abcdef", 4), "…def");
+        assert_eq!(truncate_left("abc", 4), "abc");
     }
 }

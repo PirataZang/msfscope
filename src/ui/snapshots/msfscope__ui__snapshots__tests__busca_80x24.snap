@@ -1,29 +1,28 @@
 ---
 source: src/ui/snapshots.rs
-assertion_line: 36
-expression: "render(Tab::Busca, 80, 24, |_| {})"
+expression: "render(80, 24, |a| keys(a, \"2\"))"
 ---
- msfscope · Metasploit Framework                                      4 módulos 
- 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
-┌ Busca ─────────────────────────┐┌ Módulo escolhido ──────────────────────────┐
-│/ buscar (nome, CVE, porta, serv││auxiliary/scanner/ssh/ssh_login             │
-│Tipo:tod… Platafor… Rank:tod…   ││                                            │
-│Check:to… Ano:todos             ││O QUE É                                     │
-│4 de 4 módulos                  ││SSH Login Check Scanner                     │
-│  scanner/ssh/… 1999 normal    —││Varre, coleta ou testa sem necessariamente  │
-│  unix/ftp/vsf… 2011 excellent ✓││explorar.                                   │
-│  windows/smb/… 2017 average   ✓││                                            │
-│  multi/gather…    — great     —││FICHA                                       │
-│                                ││Tipo        auxiliary                       │
-│                                ││Rank        normal — Comum: funciona, mas   │
-│                                ││            depende do alvo.                │
-│                                ││Check       não — não há teste prévio; só   │
-│                                ││            rodando para saber              │
-│                                ││Disclosure  1999                            │
-│                                ││Porta       22                              │
-│                                ││CVE         CVE-1999-0502                   │
-│                                ││                                            │
-│                                ││DESCRIPTION (ORIGINAL)                      │
-│                                ││This module will test ssh logins on a range │
-└────────────────────────────────┘└────────────────────────────────────────────┘
- ↑↓ navegar  Enter usar  f favoritar  / buscar  ←→ filtro  espaço muda  x limpa
+ ◆ default  Busca                                                     4 módulos
+╭─ msfscope ───────╮╭──────────────────────────────────────────────────────────╮
+│ GERAL            ││ / buscar (nome, CVE, porta, serviço...)                  │
+│  1 Início        │╰─ t filtros · ordem: relevância ──────────────────────────╯
+│                  │╭─ Busca ───────────────────────────────────────── 4 de 4 ─╮
+│ MÓDULOS          ││▌  scanner/ssh/ssh_login                 1999 normal    — │
+│▌ 2 Busca       4 ││   unix/ftp/vsftpd_234_backdoor          2011 excellent ✓ │
+│  3 Favoritos     ││   windows/smb/ms17_010_eternalblue      2017 average   ✓ │
+│                  ││   multi/gather/env                         — great     — │
+│ EXECUÇÃO         ││                                                          │
+│  4 Usar          ││                                                          │
+│  5 Scripts       ││                                                          │
+│  6 Jobs          ││                                                          │
+│                  ││                                                          │
+│ WORKSPACE        ││                                                          │
+│  7 Hosts         ││                                                          │
+│  8 Sessões       ││                                                          │
+│  9 Console       │╰──────────────────────────────────────────────────────────╯
+│                  │╭─ SSH Login Check Scanner ────────────────────────────────╮
+│                  ││ This module will test ssh logins on a range of machines. │
+│                  ││                                                          │
+│                  ││                                                          │
+╰──────────────────╯╰─ auxiliary · normal · CVE-1999-0502 ─────────────────────╯
+ LISTA  Enter detalhe  Esc voltar  / buscar  f favoritar  Espaço ações  ? ajuda

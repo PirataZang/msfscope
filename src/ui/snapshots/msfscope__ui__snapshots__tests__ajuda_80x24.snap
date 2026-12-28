@@ -1,29 +1,28 @@
 ---
 source: src/ui/snapshots.rs
-assertion_line: 53
-expression: "render(Tab::Ajuda, 80, 24, |_| {})"
+expression: "render(80, 24, |a| a.open(Overlay::Help))"
 ---
- msfscope · Metasploit Framework                                      4 módulos 
- 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
-┌ Ajuda ───────────────────────────────────────────────────────────────────────┐
-│ABAS                                                                          │
-│1 Busca       procura e filtra módulos do Metasploit                          │
-│2 Favoritos   os módulos que você marcou com f                                │
-│3 Usar        prepara o módulo escolhido (options, payload, target)           │
-│4 Resultados  saída das execuções da sessão                                   │
-│5 Sessões     sessões abertas para interagir ou encerrar                      │
-│6 Shell       console do Metasploit embutido                                  │
-│7 Ajuda       esta tela                                                       │
-│                                                                              │
-│TECLAS                                                                        │
-│↑ ↓ / j k     navega a lista                                                  │
-│/             busca por nome, CVE, porta ou serviço                           │
-│← →           escolhe o filtro; espaço muda o valor                           │
-│f             favorita ou desfavorita o módulo                                │
-│Enter         abre o módulo escolhido na aba Usar                             │
-│x             limpa a busca e os filtros                                      │
-│Tab           próxima aba (Shift+Tab volta)                                   │
-│q / Ctrl+C    sai                                                             │
-│                                                                              │
-└──────────────────────────────────────────────────────────────────────────────┘
- Tab abas  q sair
+ ◆ default  Início                                                    4 módulos
+╭─ msfscope ─╭─ Ajuda ────────────────────────────────────────────╮── default ─╮
+│ GERAL      │ → Enter    entra na próxima coluna                 │▀▀▀         │
+│▌ 1 Início  │ ← Esc      volta por onde veio                     │▀▀          │
+│            │ ↑ ↓ j k    move ou rola                            │▀▀▀         │
+│ MÓDULOS    │ g G        início e fim                            │────────────╯
+│  2 Busca   │ 1 a 9      pula para a seção (Tab: próxima)        │──────── 4 ─╮
+│  3 Favorito│ Espaço     o que dá para fazer agora               │━━━━━     2 │
+│            │ Ctrl+P :   ir para módulo, seção ou tema           │            │
+│ EXECUÇÃO   │ [ ]        troca a aba do detalhe                  │━────     1 │
+│  4 Usar    │ z          amplia a coluna em foco                 │            │
+│  5 Scripts │ / t x o    busca, filtros, limpa, ordena           │━────     1 │
+│  6 Jobs    │ f n        favorita e anota o módulo               │            │
+│            │ p          setg: vale para todo módulo             │            │
+│ WORKSPACE  │ e          digita um payload à mão                 │            │
+│  7 Hosts   │ y          copia os comandos                       │            │
+│  8 Sessões │ s          guarda os comandos num script           │            │
+│  9 Console │ m a        marca host, marca todos                 │            │
+│            │ n d        cria; em Hosts, d remove                │            │
+│            │ w          troca de workspace                      │            │
+│            │ T          troca o tema                            │            │
+│            │ q Ctrl+C   sai                                     │            │
+╰────────────╰────────────────────────────────────────────────────╯────────────╯
+ LISTA  Esc voltar  w workspace  : ir para  T tema        Espaço ações  ? ajuda

@@ -3,5 +3,6 @@
 
 pub mod catalog;
 pub mod favorites;
+pub mod options;
 pub mod rank;
 pub mod search;

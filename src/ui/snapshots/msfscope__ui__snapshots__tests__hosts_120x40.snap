@@ -1,0 +1,44 @@
+---
+source: src/ui/snapshots.rs
+expression: "render(120, 40, |a| { keys(a, \"7n10.0.0.5 srv Windows 10\\nm\"); })"
+---
+ ◆ default  Hosts                                                                                    ◆ 1 host em RHOSTS
+╭─ msfscope ─────────╮╭─ Hosts ──────────────────────────────── 1 marcado ─╮╭─ 10.0.0.5 ───────────────────────────────╮
+│ GERAL              ││▌◆ 10.0.0.5         srv             Windows 10      ││                                          │
+│  1 Início          ││                                                    ││ Nome        srv                          │
+│                    ││                                                    ││ Sistema     Windows 10                   │
+│ MÓDULOS            ││                                                    ││ Workspace   default                      │
+│  2 Busca         4 ││                                                    ││ RHOSTS      ◆ marcado                    │
+│  3 Favoritos       ││                                                    ││                                          │
+│                    ││                                                    ││ Services, vulns e creds                  │
+│ EXECUÇÃO           ││                                                    ││ Vêm do banco do Metasploit, quando o     │
+│  4 Usar            ││                                                    ││ motor for ligado.                        │
+│  5 Scripts         ││                                                    ││                                          │
+│  6 Jobs            ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│ WORKSPACE          ││                                                    ││                                          │
+│▌ 7 Hosts         1 ││                                                    ││                                          │
+│  8 Sessões         ││                                                    ││                                          │
+│  9 Console         ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│                    ││                                                    ││                                          │
+│  ████████████████  ││                                                    ││                                          │
+│  ████████████████  ││                                                    ││                                          │
+│  ████████████████  ││                                                    ││                                          │
+│  ████████████████  ││                                                    ││                                          │
+│  ▀▀▀▀▀▀████▀▀▀▀▀▀  ││                                                    ││                                          │
+│      ▀▀▀▀▀▀▀▀      ││                                                    ││                                          │
+╰────────────────────╯╰────────────────────────────────────────────────────╯╰─ m põe em RHOSTS ────────────────────────╯
+ LISTA  RHOSTS => 10.0.0.5

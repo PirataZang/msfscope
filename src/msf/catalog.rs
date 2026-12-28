@@ -16,6 +16,7 @@ pub struct Module {
     pub references: Vec<String>,
     pub rport: Option<i64>,
     pub authors: Vec<String>,
+    pub targets: Vec<String>,
 }
 
 impl Module {
@@ -68,6 +69,7 @@ pub fn load_cache(json: &str) -> Vec<Module> {
                 .get("rport")
                 .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok())),
             authors: m.get("author").map(strings).unwrap_or_default(),
+            targets: m.get("targets").map(strings).unwrap_or_default(),
         });
     }
     out

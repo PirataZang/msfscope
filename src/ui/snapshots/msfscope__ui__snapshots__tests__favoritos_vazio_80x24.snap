@@ -1,29 +1,28 @@
 ---
 source: src/ui/snapshots.rs
-assertion_line: 41
-expression: "render(Tab::Favoritos, 80, 24, |_| {})"
+expression: "render(80, 24, |a| keys(a, \"3\"))"
 ---
- msfscope · Metasploit Framework                                      4 módulos 
- 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
-┌ Favoritos ─────────────────────┐┌ Módulo ────────────────────────────────────┐
-│/ buscar (nome, CVE, porta, serv││Escolha um módulo à esquerda. Aqui aparece o│
-│Tipo:tod… Platafor… Rank:tod…   ││que ele faz, o rank, o check e os riscos.   │
-│Check:to… Ano:todos             ││Enter abre em Usar.                         │
-│0 de 4 módulos                  ││                                            │
-│Nenhum favorito aqui. Em Busca, ││                                            │
-│escolha um módulo e pressione f.││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-│                                ││                                            │
-└────────────────────────────────┘└────────────────────────────────────────────┘
- ↑↓ navegar  Enter usar  f favoritar  / buscar  ←→ filtro  espaço muda  x limpa
+ ◆ default  Favoritos                                                 4 módulos
+╭─ msfscope ───────╮╭──────────────────────────────────────────────────────────╮
+│ GERAL            ││ / buscar (nome, CVE, porta, serviço...)                  │
+│  1 Início        │╰─ t filtros · ordem: relevância ──────────────────────────╯
+│                  │╭─ Favoritos ───────────────────────────────────── 0 de 0 ─╮
+│ MÓDULOS          ││                                                          │
+│  2 Busca       4 ││                        ▄▄██████▄▄                        │
+│▌ 3 Favoritos     ││                      ▄████████████▄                      │
+│                  ││                     ▄██████████████▄                     │
+│ EXECUÇÃO         ││                     ▀██████████████▀                     │
+│  4 Usar          ││                      ▀████████████▀                      │
+│  5 Scripts       ││                        ▀▀██████▀▀                        │
+│  6 Jobs          ││                                                          │
+│                  ││                                                          │
+│ WORKSPACE        ││ Nenhum favorito aqui. Em Busca, escolha um módulo e      │
+│  7 Hosts         ││ pressione f.                                             │
+│  8 Sessões       ││                                                          │
+│  9 Console       │╰──────────────────────────────────────────────────────────╯
+│                  │╭─ Módulo ─────────────────────────────────────────────────╮
+│                  ││                                                          │
+│                  ││                                                          │
+│                  ││                                                          │
+╰──────────────────╯╰──────────────────────────────────────────────────────────╯
+ LISTA  Esc voltar  / buscar  t filtros  x limpar         Espaço ações  ? ajuda

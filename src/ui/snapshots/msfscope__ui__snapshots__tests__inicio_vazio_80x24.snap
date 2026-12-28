@@ -1,0 +1,28 @@
+---
+source: src/ui/snapshots.rs
+expression: "render(80, 24, |_| {})"
+---
+ ◆ default  Início                                                    4 módulos
+╭─ msfscope ───────╮╭──────────────────────────────────────────────── default ─╮
+│ GERAL            ││         █▄ ▄█ ▄▀▀▀ █▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▄ █▀▀▄ █▀▀▀         │
+│▌ 1 Início        ││         █ ▀ █  ▀▀▄ █▀▀   ▀▀▄ █    █  █ █▀▀  █▀▀          │
+│                  ││         ▀   ▀ ▀▀▀  ▀    ▀▀▀   ▀▀▀  ▀▀  ▀    ▀▀▀▀         │
+│ MÓDULOS          │╰─ 7 Hosts, n adiciona o primeiro ─────────────────────────╯
+│  2 Busca       4 │╭─ Recentes ───────────────────╮╭─ Catálogo ─────────── 4 ─╮
+│  3 Favoritos     ││ O que você abrir em Usar     ││ exploit   ━━━━━━━━     2 │
+│                  ││ aparece aqui.                ││                          │
+│ EXECUÇÃO         ││                              ││ auxiliary ━━━━────     1 │
+│  4 Usar          ││                              ││                          │
+│  5 Scripts       ││                              ││ post      ━━━━────     1 │
+│  6 Jobs          ││                              ││                          │
+│                  ││ Atalhos                      ││                          │
+│ WORKSPACE        ││ /       buscar módulo        ││                          │
+│  7 Hosts         ││ w       trocar de workspace  ││                          │
+│  8 Sessões       ││ Ctrl+P  ir para qualquer co… ││                          │
+│  9 Console       ││ ?       todas as teclas      ││                          │
+│                  ││                              ││                          │
+│                  ││                              ││                          │
+│                  ││                              ││                          │
+│                  ││                              ││                          │
+╰──────────────────╯╰──────────────────────────────╯╰──────────────────────────╯
+ LISTA  Esc voltar  w workspace  : ir para  T tema        Espaço ações  ? ajuda

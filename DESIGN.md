@@ -1,7 +1,7 @@
 # msfscope — padrão de design
 
 Irmão do nscope para o Metasploit Framework. TUI em Rust/ratatui que busca,
-explica e executa módulos do MSF. A navegação e as dicas de tecla são em
+explica e prepara módulos do MSF (a execução depende do motor, abaixo). A navegação e as dicas de tecla são em
 português; tudo que vem do MSF (nomes, descrições, options, ranks) fica em
 inglês, como no msfconsole.
 
@@ -19,7 +19,7 @@ primeiro.
 - **Metadados do formulário:** `module.info` e `module.options` (tipo,
   obrigatório, padrão, descrição, enum, targets, payload padrão).
 
-## msfrpcd
+## msfrpcd (planejado, ainda não ligado)
 
 - Sobe sob demanda na primeira vez que o app precisa do motor, não na partida.
 - Escuta só em `127.0.0.1`, porta efêmera, SSL desligado (loopback), `-f`.
@@ -29,80 +29,89 @@ primeiro.
 - Enquanto sobe (~3s), a aba mostra "subindo o motor do Metasploit...". A Busca
   e os Favoritos não dependem dele e já funcionam.
 
-## Cores (o oposto do nscope: vermelho e tons escuros)
+## Cores
 
-Só as 16 cores do terminal, como no nscope. Com `NO_COLOR`, só negrito/inverso.
+Três temas, trocados com `T` e salvos: **ameixa** (padrão, coral sobre roxo
+escuro), **lagoa** e **papel** (claro). As telas pedem uma tinta (`Ink`), nunca
+um RGB; os valores ficam em `ui/theme.rs`. Só as ilustrações têm cor própria.
 
-| Papel | Cor |
+| Tinta | Papel |
 |---|---|
-| destaque / acento (`accent`) | vermelho **bold** |
-| seleção (`selected`) | fundo vermelho, texto preto |
-| aba ativa (`tab_on`) | seleção + bold |
-| valor preenchido (`value`) | branco |
-| nome de option / flag (`flag`) | magenta |
-| programa / sucesso (`ok`) | verde |
-| aviso (`warn`) | amarelo |
-| erro (`err`) | amarelo **bold** (reservado p/ falha; o vermelho é só acento) |
-| borda / apagado (`dim`) | cinza escuro |
+| `Acc` | foco, tecla, cursor |
+| `Hi` | valor em destaque, mensagem do rodapé |
+| `Sec` | título de grupo, valor preenchido |
+| `Ok` / `Warn` / `Bad` | sucesso, falta algo, falha |
+| `Fg` / `Dim` / `Line` | texto, apoio, moldura |
+| `Bg` / `Pan` / `Sel` | fundo, barras, linha escolhida |
 
-Regra que herda do nscope: erro **não** usa a cor de destaque. Como o destaque
-agora é vermelho, erro vira amarelo bold, para os dois não se confundirem.
+`COLORTERM` sem truecolor cai para 256 cores. Com `NO_COLOR`, só negrito e
+inverso. Estado nunca depende só da cor: há sempre um sinal (`✓ ! · ◆ ◇ ★ ¶`).
 
 ### Rank (cor por confiabilidade do módulo)
 
 O MSF guarda rank como número. Mapa fixo:
 
-| nº | nome | cor |
-|---|---|---|
-| 600 | excellent | verde bold |
-| 500 | great | verde |
-| 400 | good | branco |
-| 300 | normal | cinza |
-| 200 | average | amarelo |
-| 100 | low | amarelo escuro |
-| 0 | manual | cinza escuro |
+| nº | nome |
+|---|---|
+| 600 | excellent |
+| 500 | great |
+| 400 | good |
+| 300 | normal |
+| 200 | average |
+| 100 | low |
+| 0 | manual |
 
-## Layout (igual ao nscope)
+A cor de cada um vem de `theme::rank_ink`.
+
+## Layout
 
 - Mínimo 80x24. Abaixo disso, tela de "janela pequena".
-- Título (1 linha) · abas (1) · subabas quando houver (0/1) · corpo (resto) ·
-  rodapé de dicas (1).
-- Duas colunas no corpo a partir de 80 colunas: lista à esquerda (38–50 col.),
-  detalhe à direita.
-- Tabela chave/valor com `kv_lines`; títulos de seção em CAIXA ALTA com `heading`.
-- Regiões clicáveis registradas em `app.hits` (mouse opcional, como no nscope).
+- Cabeçalho (1 linha: workspace, onde se está, hosts marcados) · corpo · rodapé
+  (1 linha: modo e ações do momento).
+- O corpo são três colunas: trilho, lista e detalhe. A partir de 100 colunas
+  aparecem juntas, e a que tem foco fica mais larga. Abaixo disso, trilho e
+  lista, ou lista e detalhe. `z` amplia a coluna em foco.
+- Painéis de canto arredondado; o do foco tem borda em degradê.
+- Ilustrações em meio bloco (`▀▄█`, 16x6 células), só quando sobra espaço.
+- `ui/canvas.rs` é a única camada que escreve no buffer. Regiões clicáveis vão
+  para `app.hits`; a última desenhada fica por cima.
 
-## Abas
+## Navegação
+
+- `→`/`Enter` entra, `←`/`Esc` volta pelo caminho feito, mesmo entre seções.
+- `App::actions()` diz o que dá para fazer agora e alimenta o rodapé e o menu do
+  `Espaço`. Um teste garante que toda ação listada responde.
+
+## Seções
 
 ```
-1 Busca   2 Favoritos   3 Usar   4 Resultados   5 Sessões   6 Shell   7 Ajuda
+GERAL      1 Início
+MÓDULOS    2 Busca     3 Favoritos
+EXECUÇÃO   4 Usar      5 Scripts    6 Jobs
+WORKSPACE  7 Hosts     8 Sessões    9 Console
 ```
 
-- **Busca:** lista do cache local. Cada linha: estado de favorito, nome, data
-  (ano ou `—`), rank (colorido), check (✓/—). Filtros: tipo, plataforma, rank,
-  check, ano. Busca casa nome, descrição, CVE, porta, serviço. Detalhe à
-  direita explica em português o que o tipo/rank/check significam e o risco
-  (travar o alvo, rastros em log), com a descrição original em inglês embaixo.
-- **Favoritos:** mesma tela e filtros, só os módulos salvos em disco.
-- **Usar:** subabas `Options · Advanced · Payload · Target · Info`. Campos
-  montados de `module.options` com tipo e padrão. Valida obrigatórios. Mostra o
-  comando equivalente (`use …` / `set …`). `c` = check, `r` = run.
-- **Resultados:** histórico de execuções da sessão (saída do console, situação,
-  sessões abertas). `s` salva em Markdown.
-- **Sessões:** `session.list`; abrir interação (vai pro Shell), encerrar.
-- **Shell:** console do MSF embutido. `Tab` completa via `console.tabs`. O
-  `use`/`set` do formulário valem aqui (mesma sessão).
+- **Início:** mapa dos hosts do workspace, recentes e contagem do catálogo.
+- **Busca / Favoritos:** lista com ano, rank e check; filtros de tipo,
+  plataforma, rank, check e ano. Abas do detalhe: `Info · Options · Targets ·
+  Refs · Nota`.
+- **Usar:** formulário, payload, target e os comandos equivalentes. Enquanto não
+  há motor, as options vêm de um conjunto comum por tipo, e a tela diz isso.
+- **Scripts:** arquivos `.rc` em `Documentos/msfscope/scripts`.
+- **Hosts:** cadastrados à mão, por workspace. Marcar preenche o `RHOSTS`.
+- **Jobs / Sessões / Console:** esperam o motor e dizem isso na tela. Nenhum
+  dado de exemplo.
 
 ## Limites assumidos
 
 - Descrições de módulo só existem em inglês: mostradas no original, com a
   camada de explicação em português por cima.
 - ~metade dos módulos não tem data de disclosure: aparecem com `—`.
-- Fora desta versão: gerador do msfvenom e telas de banco (hosts/creds), que
-  seguem acessíveis pelo Shell.
+- Fora desta versão: gerador do msfvenom e dados do banco do Metasploit
+  (services, vulns, creds).
 
 ## Regra de dependência (herdada do nscope)
 
 `msf::*` (exceto `rpc` e o launcher) é lógica pura, sem rede nem processo, e
 tem teste unitário. `ui` só lê `App`. Só `rpc`, o launcher do `msfrpcd` e
-`main` tocam processo/rede/terminal. Testes de tela por snapshot (`insta`).
+`main` tocam processo/rede/terminal. `store` guarda os arquivos do usuário. Testes de tela por snapshot (`insta`).

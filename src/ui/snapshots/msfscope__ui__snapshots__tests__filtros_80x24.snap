@@ -1,0 +1,28 @@
+---
+source: src/ui/snapshots.rs
+expression: "render(80, 24, |a| { a.filters[2] = 1; keys(a, \"2tjj\"); })"
+---
+ ◆ default  Busca                                                     4 módulos
+╭─ msfscope ───────╮╭──────────────────────────────────────────────────────────╮
+│ GERAL            ││ / buscar (nome, CVE, porta, serviço...)                  │
+│  1 Início        │╰─ Rank: excellent · ordem: relevância ────────────────────╯
+│                  │╭─ Busca ───────────────────────────────────────── 1 de 4 ─╮
+│ MÓDULOS          ││▌  unix/ftp/vsftpd_234_backdoor          2011 excellent ✓ │
+│▌ 2 Busca       4 ││                                                          │
+│  3 Favoritos     ││                                                          │
+│             ╭─ Filtros ────────────────────────────────────────╮             │
+│ EXECUÇÃO    │ Tipo            ‹ todos ›                        │             │
+│  4 Usar     │ Plataforma      ‹ todos ›                        │             │
+│  5 Scripts  │▌Rank            ‹ excellent ›                    │             │
+│  6 Jobs     │ Check           ‹ todos ›                        │             │
+│             │ Ano             ‹ todos ›                        │             │
+│ WORKSPACE   ╰─ ←→ muda · x limpa · Esc fecha ──────────────────╯             │
+│  7 Hosts         ││                                                          │
+│  8 Sessões       ││                                                          │
+│  9 Console       │╰──────────────────────────────────────────────────────────╯
+│                  │╭─ VSFTPD v2.3.4 Backdoor Command Execution ───────────────╮
+│                  ││ This module exploits a malicious backdoor in vsftpd      │
+│                  ││ 2.3.4.                                                   │
+│                  ││                                                          │
+╰──────────────────╯╰─ exploit · excellent · Unix · CVE-2011-2523 ─────────────╯
+ LISTA  Enter detalhe  Esc voltar  / buscar  f favoritar  Espaço ações  ? ajuda
