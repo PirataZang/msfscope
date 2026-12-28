@@ -17,15 +17,18 @@ msfconsole.
   o que o tipo, o rank e o check significam, com a descrição original embaixo.
 - **Favoritos**: marque um módulo com `f` e ele fica salvo em disco, com os
   mesmos filtros da Busca. `n` escreve uma nota no módulo.
-- **Usar**: preencha as options, escolha payload e target e rode com `Shift+R`:
-  o msfscope sai da tela, abre um `msfconsole` de verdade com o `use`, os `set`
-  e o `run` já aplicados e te deixa no prompt para ver e interagir. `c` faz o
-  mesmo com `check`. `y` copia os comandos em vez de rodar. `p` faz um `setg`: o
-  valor passa a valer para os outros módulos. As options são um conjunto comum
-  por tipo de módulo; o catálogo não traz a lista exata, então confira com
-  `show options`.
-- **Scripts**: `s` em Usar guarda os comandos num `.rc`. A tela Scripts mostra o
-  arquivo e copia a linha `msfconsole -q -r` que o executa.
+- **Usar**: o `RHOSTS` é o primeiro campo; `Enter` nele digita o alvo ali mesmo,
+  sem sair da tela (ou use `m` para marcar alvos salvos). Preencha o resto, e
+  rode com `Shift+R`: o msfscope abre um `msfconsole` de verdade com o `use`, os
+  `set` e o `run` já aplicados e te deixa no prompt para ver e interagir; quando
+  você sai do console (`exit`), volta para o msfscope sem fechar nada. `c` faz o
+  mesmo com `check`. `y` copia os comandos em vez de rodar. O `PAYLOAD` fica
+  vazio de propósito: assim o msfconsole usa o padrão do próprio exploit (com o
+  arch certo); escolha outro na aba Payload se quiser. `p` faz um `setg`. As
+  options são um conjunto comum por tipo de módulo; confira com `show options`.
+- **Scripts**: `s` em Usar abre um modal para dar o nome do `.rc` (já sugere um) e
+  guarda os comandos nele; repetir um nome acrescenta ao arquivo. A tela Scripts
+  mostra o arquivo e copia a linha `msfconsole -q -r` que o executa.
 - **Alvos**: cadastre alvos por workspace e marque com `m` os que vão para o
   `RHOSTS` da tela Usar.
 

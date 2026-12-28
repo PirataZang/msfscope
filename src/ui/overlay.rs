@@ -24,7 +24,7 @@ const HELP: [(&str, &str); 21] = [
     ("e", "digita um payload à mão"),
     ("Shift+R c", "em Usar: roda ou faz check no msfconsole"),
     ("y", "copia os comandos"),
-    ("s", "guarda os comandos num script"),
+    ("s", "nomeia e guarda os comandos num script"),
     ("m a", "marca o alvo, marca todos"),
     ("n d", "cria; em Alvos, d remove"),
     ("w", "troca de workspace"),
@@ -69,6 +69,29 @@ pub fn draw(c: &mut Canvas, app: &App) {
                 let l = row(c, i, n - off, n == cur, Hit::MenuRow(n));
                 c.put(l.x, l.y, a.key, Ink::Acc, true);
                 c.put(l.x + 9, l.y, a.what, Ink::Fg, false);
+            }
+        }
+        Overlay::ScriptName => {
+            let foot = "Enter salva · Esc cancela";
+            let extra = app.scripts.len().min(5) as u16;
+            let i = window(c, 58, extra + 5, "Salvar comandos num script", foot);
+            c.put(i.x, i.y, "nome", Ink::Acc, true);
+            input_at(c, i.x + 5, i.y, i.width - 5, &app.input, Ink::Fg);
+            c.put(
+                i.x,
+                i.y + 2,
+                &truncate(
+                    "termina em .rc; um nome que já existe acrescenta ao arquivo",
+                    i.width as usize,
+                ),
+                Ink::Dim,
+                false,
+            );
+            if !app.scripts.is_empty() {
+                c.put(i.x, i.y + 3, "já existem:", Ink::Dim, false);
+                for (n, (name, _)) in app.scripts.iter().take(extra as usize).enumerate() {
+                    c.put(i.x + 12, i.y + 3 + n as u16, name, Ink::Sec, false);
+                }
             }
         }
         Overlay::Help => {

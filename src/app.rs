@@ -96,6 +96,7 @@ pub enum Edit {
     NewHost,
     NewWorkspace,
     NewScript,
+    ScriptSave,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -105,6 +106,7 @@ pub enum Overlay {
     Palette,
     Help,
     Workspaces,
+    ScriptName,
 }
 
 /// Destino da janela "Ir para".
@@ -798,13 +800,13 @@ impl App {
 
     // ---- scripts ----
 
-    fn add_to_script(&mut self) {
-        let name = match self.scripts.get(self.sel[4]) {
-            Some(s) => s.0.clone(),
-            None => "rascunho.rc".into(),
-        };
-        let text = self.commands().join("\n") + "\n";
-        self.write_script(&name, &text);
+    /// Nome sugerido no modal: o fim do nome do módulo + `.rc`.
+    fn suggested_script_name(&self) -> String {
+        self.chosen
+            .as_deref()
+            .and_then(|m| m.rsplit('/').next())
+            .map(|s| format!("{s}.rc"))
+            .unwrap_or_else(|| "rascunho.rc".into())
     }
 
     fn write_script(&mut self, name: &str, text: &str) {
@@ -1126,6 +1128,9 @@ impl App {
             self.start_edit(Edit::Palette);
             self.refresh_palette();
         }
+        if o == Overlay::ScriptName {
+            self.start_edit(Edit::ScriptSave);
+        }
     }
 
     fn close(&mut self) {
@@ -1208,6 +1213,7 @@ impl App {
                 .and_then(|m| self.note(&m.fullname))
                 .unwrap_or("")
                 .to_string(),
+            Edit::ScriptSave => self.suggested_script_name(),
             _ => String::new(),
         };
         self.edit = Some(e);
@@ -1243,6 +1249,15 @@ impl App {
                 Some(n) => self.write_script(&n, ""),
                 None => self.say("Nome de script vazio"),
             },
+            Some(Edit::ScriptSave) => {
+                if let Some(name) = store::script_name(&text) {
+                    let body = self.commands().join("\n") + "\n";
+                    self.write_script(&name, &body);
+                } else {
+                    self.say("Nome de script vazio");
+                }
+                self.overlay = None;
+            }
             Some(Edit::NewWorkspace) => {
                 let name = text.split_whitespace().collect::<Vec<_>>().join("-");
                 self.close();
@@ -1437,7 +1452,7 @@ impl App {
             }
 
             Char('y') if usar => self.copy(),
-            Char('s') if usar => self.add_to_script(),
+            Char('s') if usar => self.open(Overlay::ScriptName),
             Char('m') if usar => self.go(Sec::Hosts, Focus::Main),
             Char('p') if usar && self.foc == Focus::Main => self.toggle_setg(),
             Char('e') if usar && self.foc == Focus::Main && self.current_field().is_some() => {
@@ -1663,8 +1678,10 @@ mod tests {
         keys(&mut a, "R");
         let cmds = a.launch.take().expect("abriu o console");
         assert_eq!(cmds.first().unwrap(), &format!("use {EB}"));
-        assert_eq!(cmds.last().unwrap(), "run -j");
+        assert_eq!(cmds.last().unwrap(), "run");
         assert!(cmds.iter().any(|c| c == "set RHOSTS 10.0.0.5"));
+        assert!(cmds.iter().any(|c| c == "set LHOST 10.0.0.1"));
+        assert!(!cmds.iter().any(|c| c.starts_with("set PAYLOAD")));
         keys(&mut a, "c"); // check troca o run final
         assert_eq!(a.launch.take().unwrap().last().unwrap(), "check");
     }
@@ -1728,7 +1745,8 @@ mod tests {
             a.current_payload(),
             Some("windows/x64/meterpreter/bind_tcp")
         );
-        keys(&mut a, "sy");
+        keys(&mut a, "s\ny"); // s abre o modal, Enter salva com o nome sugerido, y copia
+        assert_eq!(a.scripts[0].0, "ms17_010_eternalblue.rc");
         assert!(
             a.scripts[0]
                 .1
@@ -1791,14 +1809,14 @@ mod tests {
         keys(&mut a, "2fnminha nota\n");
         let noted = a.current().unwrap().fullname.clone();
         a.use_module(EB);
-        keys(&mut a, "sTwnlab\n7n10.0.0.9 alvo Linux\n");
+        keys(&mut a, "s\nTwnlab\n7n10.0.0.9 alvo Linux\n");
         let b = open();
         assert_eq!(b.note(&noted), Some("minha nota"));
         assert_eq!(b.favs, vec![noted]);
         assert_eq!(b.recents, vec![EB]);
         assert_eq!((b.workspace(), b.theme.pal), ("lab", 1));
         assert_eq!(b.ws_hosts()[0].addr, "10.0.0.9");
-        assert_eq!(b.scripts[0].0, "rascunho.rc");
+        assert_eq!(b.scripts[0].0, "ms17_010_eternalblue.rc");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

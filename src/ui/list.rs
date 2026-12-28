@@ -312,11 +312,11 @@ pub fn usar(c: &mut Canvas, app: &mut App, r: Rect) {
 }
 
 /// Linha de criação no pé da lista. Devolve o que sobra para a lista.
-fn creating(c: &mut Canvas, app: &App, i: Rect, e: Edit, label: &str) -> Rect {
+fn creating(c: &mut Canvas, app: &App, i: Rect, e: Edit, label: &str, top: bool) -> Rect {
     if app.edit != Some(e) {
         return i;
     }
-    let y = i.bottom() - 1;
+    let y = if top { i.y } else { i.bottom() - 1 };
     c.put(i.x, y, label, Ink::Acc, true);
     let w = width(label) + 1;
     input_at(
@@ -327,14 +327,16 @@ fn creating(c: &mut Canvas, app: &App, i: Rect, e: Edit, label: &str) -> Rect {
         &app.input,
         Ink::Fg,
     );
-    Rect::new(i.x, i.y, i.width, i.height - 1)
+    // a lista vai abaixo do campo (topo) ou acima dele (rodapé)
+    let ny = if top { i.y + 1 } else { i.y };
+    Rect::new(i.x, ny, i.width, i.height - 1)
 }
 
 pub fn scripts(c: &mut Canvas, app: &mut App, r: Rect) {
     let len = app.scripts.len();
     let on = app.foc == Focus::Main;
     let i = c.pane(r, "Scripts", &len.to_string(), on, "");
-    let i = creating(c, app, i, Edit::NewScript, "nome");
+    let i = creating(c, app, i, Edit::NewScript, "nome", false);
     if len == 0 {
         let msg = "Nenhum script. Em Usar, s guarda os comandos num .rc; aqui, n cria um vazio.";
         empty(c, i, &art::PAYLOAD, msg);
@@ -364,7 +366,7 @@ pub fn hosts(c: &mut Canvas, app: &mut App, r: Rect) {
         format!("{} de {len} → RHOSTS", app.marks.len())
     };
     let i = c.pane(r, "Alvos", &info, app.foc == Focus::Main, "");
-    let i = creating(c, app, i, Edit::NewHost, "host");
+    let i = creating(c, app, i, Edit::NewHost, "alvo", true);
     if len == 0 {
         let msg = "Nenhum alvo neste workspace. n adiciona um: endereço, nome e sistema, separados por espaço. Os marcados viram RHOSTS na tela Usar.";
         empty(c, i, &art::SERVER, msg);

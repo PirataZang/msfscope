@@ -98,6 +98,14 @@ mod tests {
     }
 
     #[test]
+    fn salvar_script_80x24() {
+        insta::assert_snapshot!(render(80, 24, |a| {
+            a.use_module(EB);
+            keys(a, "s");
+        }));
+    }
+
+    #[test]
     fn hosts_120x40() {
         insta::assert_snapshot!(render(120, 40, |a| {
             keys(a, "7n10.0.0.5 srv Windows 10\nm");

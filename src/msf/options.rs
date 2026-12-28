@@ -140,10 +140,13 @@ pub fn build(m: &Module) -> Vec<OptRow> {
 
     if takes_payload {
         rows.push(OptRow::Group("payload / retorno"));
+        // vazio de propósito: sem o motor não sabemos o payload certo do módulo.
+        // Vazio, o msfconsole usa o padrão do próprio exploit (arch certo), em vez de
+        // um palpite que pode não criar sessão. A aba Payload deixa escolher outro.
         rows.push(OptRow::Field(OptField {
             name: "PAYLOAD".into(),
-            value: default_payload(m),
-            required: true,
+            value: String::new(),
+            required: false,
             payload: true,
         }));
         rows.push(field("LHOST", "", true));
@@ -187,8 +190,8 @@ pub fn commands(m: &Module, rows: &[OptRow], target: Option<usize>) -> Vec<Strin
     match m.mtype.as_str() {
         "encoder" | "nop" => {}
         "payload" => v.push("to_handler".into()),
-        "evasion" => v.push("run".into()),
-        _ => v.push("run -j".into()),
+        // primeiro plano: o usuário vê a saída e cai na sessão se ela abrir
+        _ => v.push("run".into()),
     }
     v
 }
@@ -245,19 +248,34 @@ mod tests {
         let m = by("eternalblue");
         let mut rows = build(&m);
         for r in &mut rows {
-            if let OptRow::Field(f) = r
-                && f.name == "SMBPass"
-            {
-                f.value = "a b;c \"d\" $x".into();
+            if let OptRow::Field(f) = r {
+                if f.name == "SMBPass" {
+                    f.value = "a b;c \"d\" $x".into();
+                }
+                if f.name == "PAYLOAD" {
+                    f.value = "windows/x64/meterpreter/reverse_tcp".into();
+                }
             }
         }
         let c = commands(&m, &rows, Some(2));
         assert_eq!(c[0], "use exploit/windows/smb/ms17_010_eternalblue");
         assert_eq!(c[1], "set TARGET 2");
-        assert!(c[2].starts_with("set PAYLOAD "));
+        assert!(
+            c[2].starts_with("set PAYLOAD "),
+            "o payload escolhido vem antes do resto"
+        );
         assert!(c.contains(&"set SMBPass a b;c \"d\" $x".to_string()));
         assert!(!c.iter().any(|l| l.starts_with("set RHOSTS")));
-        assert_eq!(c.last().unwrap(), "run -j");
+        assert_eq!(c.last().unwrap(), "run");
+    }
+
+    #[test]
+    fn exploit_sets_no_payload_by_default() {
+        // vazio: o msfconsole escolhe o padrão do próprio exploit
+        let m = by("eternalblue");
+        let c = commands(&m, &build(&m), None);
+        assert!(!c.iter().any(|l| l.starts_with("set PAYLOAD")));
+        assert_eq!(c.last().unwrap(), "run");
     }
 
     #[test]
