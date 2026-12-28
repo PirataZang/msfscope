@@ -17,7 +17,7 @@ expression: "render(120, 40, |a| keys(a, \"2\"))"
 │  6 Jobs            ││                                                    ││                                          │
 │                    ││                                                    ││ SSH Login Check Scanner                  │
 │ WORKSPACE          ││                                                    ││ Varre, coleta ou testa sem               │
-│  7 Hosts           ││                                                    ││ necessariamente explorar.                │
+│  7 Alvos           ││                                                    ││ necessariamente explorar.                │
 │  8 Sessões         ││                                                    ││                                          │
 │  9 Console         ││                                                    ││ Rank        normal                       │
 │                    ││                                                    ││             Comum: funciona, mas depende │

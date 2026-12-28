@@ -17,7 +17,7 @@ expression: "render(120, 40, |a| a.use_module(EB))"
 │  6 Jobs            ││                                                    ││                                          │
 │                    ││                                                    ││ ◆ windows/x64/meterpreter/reverse_tcp    │
 │ WORKSPACE          ││                                                    ││ ◇ windows/x64/meterpreter/bind_tcp       │
-│  7 Hosts           ││                                                    ││ ◇ windows/x64/meterpreter/reverse_https  │
+│  7 Alvos           ││                                                    ││ ◇ windows/x64/meterpreter/reverse_https  │
 │  8 Sessões         ││                                                    ││ ◇ windows/x64/shell/reverse_tcp          │
 │  9 Console         ││                                                    ││ ◇ windows/x64/powershell_reverse_tcp     │
 │                    ││                                                    ││                                          │
@@ -41,4 +41,4 @@ expression: "render(120, 40, |a| a.use_module(EB))"
 │                    ││                                                    ││                                          │
 │                    ││                                                    ││                                          │
 ╰────────────────────╯╰────────────────────────────────────────────────────╯╰──────────────────────────────────────────╯
- LISTA  Enter editar  Esc voltar  y copiar  s pôr no script  m hosts  p setg  w workspace         Espaço ações  ? ajuda
+ LISTA  Enter editar  Esc voltar  R rodar no console  c check  y copiar  s pôr no script  m alvos Espaço ações  ? ajuda

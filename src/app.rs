@@ -51,7 +51,7 @@ impl Sec {
             Sec::Usar => "Usar",
             Sec::Scripts => "Scripts",
             Sec::Jobs => "Jobs",
-            Sec::Hosts => "Hosts",
+            Sec::Hosts => "Alvos",
             Sec::Sessoes => "Sessões",
             Sec::Console => "Console",
         }
@@ -64,7 +64,7 @@ impl Sec {
             Sec::Hosts | Sec::Sessoes | Sec::Console => "WORKSPACE",
         }
     }
-    /// Seções que só ganham vida quando o msfrpcd for ligado.
+    /// Seções sem lista própria: apontam para o msfconsole (Console abre com Enter).
     pub fn needs_engine(self) -> bool {
         matches!(self, Sec::Jobs | Sec::Sessoes | Sec::Console)
     }
@@ -223,6 +223,9 @@ pub struct App {
     status: Option<(String, Instant)>,
     /// Texto que o laço principal deve pôr na área de transferência.
     pub clip: Option<String>,
+    /// Comandos a rodar no msfconsole; o loop principal suspende a TUI e abre o console.
+    /// `Some(vazio)` abre o console pelado.
+    pub launch: Option<Vec<String>>,
     pub hits: Vec<(Rect, Hit)>,
     pub should_quit: bool,
     vis: RefCell<Option<(VisKey, Rc<Vec<usize>>)>>,
@@ -772,7 +775,9 @@ impl App {
     }
 
     /// `check` e `run` dependem do motor; aqui só apontam o que falta.
-    fn engine_key(&mut self, what: &str) {
+    /// Manda o `use/set/run` (ou `check`) para um msfconsole de verdade. O loop principal
+    /// suspende a TUI, abre o console e volta quando o usuário sai dele.
+    fn launch_console(&mut self, run: bool) {
         if self.chosen.is_none() {
             return;
         }
@@ -781,11 +786,14 @@ impl App {
             self.sel[3] = at.unwrap_or(0);
             self.foc = Focus::Main;
             self.say(format!("Falta preencher {miss}"));
-        } else {
-            self.say(format!(
-                "{what} chega com o motor (msfrpcd). Por ora, y copia os comandos."
-            ));
+            return;
         }
+        let mut cmds = self.commands();
+        if !run {
+            cmds.pop(); // troca o run final por check
+            cmds.push("check".into());
+        }
+        self.launch = Some(cmds);
     }
 
     // ---- scripts ----
@@ -926,6 +934,7 @@ impl App {
                     self.go_section(1);
                 }
             }
+            (_, Sec::Console) => self.launch = Some(Vec::new()),
             (Focus::Main, Sec::Hosts) if self.rows_len() == 0 => self.start_edit(Edit::NewHost),
             (Focus::Main, Sec::Scripts) if self.rows_len() == 0 => self.start_edit(Edit::NewScript),
             (Focus::Main, _) => {
@@ -1019,6 +1028,7 @@ impl App {
         let inside = self.foc != Focus::Rail;
         let what = match (self.foc, self.sec) {
             (Focus::Rail, _) => Some("abrir"),
+            (_, Sec::Console) => Some("abrir o msfconsole"),
             (_, s) if s.needs_engine() => None,
             (Focus::Main, Sec::Usar) => match self.current_field() {
                 Some(f) if f.payload => Some("escolher"),
@@ -1055,9 +1065,11 @@ impl App {
                     }
                 }
                 Sec::Usar if self.chosen.is_some() => {
+                    add("R", ch('R'), "rodar no console");
+                    add("c", ch('c'), "check");
                     add("y", ch('y'), "copiar");
                     add("s", ch('s'), "pôr no script");
-                    add("m", ch('m'), "hosts");
+                    add("m", ch('m'), "alvos");
                     if main && self.current_field().is_some() {
                         add("p", ch('p'), "setg");
                     }
@@ -1431,8 +1443,8 @@ impl App {
             Char('e') if usar && self.foc == Focus::Main && self.current_field().is_some() => {
                 self.start_edit(Edit::Field)
             }
-            Char('r') if usar => self.engine_key("run"),
-            Char('c') if usar => self.engine_key("check"),
+            Char('r' | 'R') if usar => self.launch_console(true),
+            Char('c') if usar => self.launch_console(false),
 
             Char('n') if scripts => self.start_edit(Edit::NewScript),
             Char('y') if scripts => self.copy_script(),
@@ -1638,6 +1650,30 @@ mod tests {
         keys(&mut a, "→x\x1b");
         assert_eq!((a.query.as_str(), a.filters), ("ssh", [0; 5]));
         assert!(a.overlay.is_none());
+    }
+
+    #[test]
+    fn shift_r_launches_the_console() {
+        let mut a = app();
+        a.use_module(EB);
+        keys(&mut a, "R"); // falta RHOSTS: não abre
+        assert!(a.launch.is_none());
+        a.set_field("RHOSTS", "10.0.0.5");
+        a.set_field("LHOST", "10.0.0.1");
+        keys(&mut a, "R");
+        let cmds = a.launch.take().expect("abriu o console");
+        assert_eq!(cmds.first().unwrap(), &format!("use {EB}"));
+        assert_eq!(cmds.last().unwrap(), "run -j");
+        assert!(cmds.iter().any(|c| c == "set RHOSTS 10.0.0.5"));
+        keys(&mut a, "c"); // check troca o run final
+        assert_eq!(a.launch.take().unwrap().last().unwrap(), "check");
+    }
+
+    #[test]
+    fn console_tab_opens_a_bare_msfconsole() {
+        let mut a = app();
+        keys(&mut a, "9\n");
+        assert_eq!(a.launch, Some(Vec::new()));
     }
 
     #[test]

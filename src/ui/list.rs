@@ -358,15 +358,15 @@ pub fn scripts(c: &mut Canvas, app: &mut App, r: Rect) {
 
 pub fn hosts(c: &mut Canvas, app: &mut App, r: Rect) {
     let len = app.ws_hosts().len();
-    let info = match app.marks.len() {
-        0 => len.to_string(),
-        1 => "1 marcado".into(),
-        n => format!("{n} marcados"),
+    let info = if app.marks.is_empty() {
+        format!("{len} · m marca p/ RHOSTS")
+    } else {
+        format!("{} de {len} → RHOSTS", app.marks.len())
     };
-    let i = c.pane(r, "Hosts", &info, app.foc == Focus::Main, "");
+    let i = c.pane(r, "Alvos", &info, app.foc == Focus::Main, "");
     let i = creating(c, app, i, Edit::NewHost, "host");
     if len == 0 {
-        let msg = "Nenhum host neste workspace. n adiciona: endereço, nome e sistema, separados por espaço.";
+        let msg = "Nenhum alvo neste workspace. n adiciona um: endereço, nome e sistema, separados por espaço. Os marcados viram RHOSTS na tela Usar.";
         empty(c, i, &art::SERVER, msg);
         return;
     }
@@ -412,13 +412,16 @@ pub fn hosts(c: &mut Canvas, app: &mut App, r: Rect) {
 /// Jobs, Sessões e Console: dizem o que farão e por que ainda não fazem.
 pub fn engine(c: &mut Canvas, app: &App, r: Rect) {
     let on = app.foc == Focus::Main;
-    let i = c.pane(r, app.sec.label(), "sem motor", on, "");
+    let hint = if app.sec == Sec::Console {
+        "Enter abre"
+    } else {
+        "no msfconsole"
+    };
+    let i = c.pane(r, app.sec.label(), hint, on, "");
     let what = match app.sec {
-        Sec::Jobs => {
-            "Aqui vão aparecer os módulos rodando em segundo plano, com o andamento de cada um."
-        }
-        Sec::Sessoes => "Aqui vão aparecer as sessões abertas, para interagir ou encerrar.",
-        _ => "Aqui vai ficar o console do Metasploit, na mesma sessão do formulário.",
+        Sec::Jobs => "Os módulos que você dispara ficam rodando em segundo plano, como jobs.",
+        Sec::Sessoes => "As sessões abertas (meterpreter, shell) ficam no msfconsole.",
+        _ => "O console completo do Metasploit, com tudo que o msfconsole faz.",
     };
     let w = i.width.min(60);
     let mut y = i.y + i.height.saturating_sub(16) / 3;
@@ -427,7 +430,17 @@ pub fn engine(c: &mut Canvas, app: &App, r: Rect) {
         y += 8;
     }
     let x = i.x + (i.width - w) / 2;
-    let now = "Depende do motor (msfrpcd), que ainda não foi ligado. Por enquanto, monte os comandos em Usar e copie com y, ou guarde num script e rode com msfconsole -q -r.";
+    let now = match app.sec {
+        Sec::Jobs => {
+            "Eles vivem no msfconsole. Lá, jobs lista e jobs -k <id> encerra. Dispare um módulo com Shift+R na tela Usar."
+        }
+        Sec::Sessoes => {
+            "Lá, sessions lista e sessions -i <id> entra numa. Um exploit que abre sessão aparece depois do Shift+R na Usar."
+        }
+        _ => {
+            "Enter abre o msfconsole agora. Na tela Usar, Shift+R abre já com use, set e run prontos."
+        }
+    };
     for (text, k) in [(what, Ink::Fg), (now, Ink::Dim)] {
         for l in wrap(text, w as usize) {
             if y < i.bottom() {

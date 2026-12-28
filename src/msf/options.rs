@@ -3,7 +3,7 @@
 //! Sem o motor (`msfrpcd`), as options reais do módulo não estão no catálogo.
 //! Aqui montamos um conjunto COMUM, por tipo de módulo, só para preparar e ver
 //! os comandos `use`/`set` equivalentes. Não é a lista exata de cada módulo (isso
-//! chega no Bloco B) e nada é enviado ao msfconsole.
+//! chega no Bloco B). O `Shift+R` na tela Usar manda esse `use/set/run` a um msfconsole real.
 
 use super::catalog::Module;
 

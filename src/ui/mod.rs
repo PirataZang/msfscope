@@ -118,8 +118,8 @@ fn header(c: &mut Canvas, app: &App) {
     c.hit(Rect::new(0, 0, x, 1), Hit::Key(KeyCode::Char('w')));
     let right = match app.marks.len() {
         0 => format!("{} módulos ", app.modules.len()),
-        1 => "◆ 1 host em RHOSTS ".into(),
-        n => format!("◆ {n} hosts em RHOSTS "),
+        1 => "◆ 1 alvo em RHOSTS ".into(),
+        n => format!("◆ {n} alvos em RHOSTS "),
     };
     let k = if app.marks.is_empty() {
         Ink::Dim

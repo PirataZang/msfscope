@@ -3,7 +3,7 @@ source: src/ui/snapshots.rs
 expression: "render(80, 24, |a| keys(a, \"9\"))"
 ---
  ◆ default  Console                                                   4 módulos
-╭─ msfscope ───────╮╭─ Console ──────────────────────────────────── sem motor ─╮
+╭─ msfscope ───────╮╭─ Console ─────────────────────────────────── Enter abre ─╮
 │ GERAL            ││                                                          │
 │  1 Início        ││                     ████████████████                     │
 │                  ││                     ████████████████                     │
@@ -13,16 +13,16 @@ expression: "render(80, 24, |a| keys(a, \"9\"))"
 │                  ││                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                     │
 │ EXECUÇÃO         ││                                                          │
 │  4 Usar          ││                                                          │
-│  5 Scripts       ││ Aqui vai ficar o console do Metasploit, na mesma sessão  │
-│  6 Jobs          ││ do formulário.                                           │
+│  5 Scripts       ││ O console completo do Metasploit, com tudo que o         │
+│  6 Jobs          ││ msfconsole faz.                                          │
 │                  ││                                                          │
-│ WORKSPACE        ││ Depende do motor (msfrpcd), que ainda não foi ligado.    │
-│  7 Hosts         ││ Por enquanto, monte os comandos em Usar e copie com y,   │
-│  8 Sessões       ││ ou guarde num script e rode com msfconsole -q -r.        │
+│ WORKSPACE        ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
+│  7 Alvos         ││ abre já com use, set e run prontos.                      │
+│  8 Sessões       ││                                                          │
 │▌ 9 Console       ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │
 ╰──────────────────╯╰──────────────────────────────────────────────────────────╯
- LISTA  Esc voltar  w workspace  : ir para  T tema        Espaço ações  ? ajuda
+ LISTA  Enter abrir o msfconsole  Esc voltar  w workspace Espaço ações  ? ajuda

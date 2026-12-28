@@ -374,7 +374,7 @@ fn host(c: &mut Canvas, app: &mut App, r: Rect) {
         c.pane(r, "Host", "", on, "");
         return;
     };
-    let mut i = c.pane(r, &h.addr, "", on, "m põe em RHOSTS");
+    let mut i = c.pane(r, &h.addr, "", on, "m → RHOSTS");
     // em janela larga o trilho já mostra o desenho
     if c.area().width < 100 && i.height >= 18 {
         c.art(i.x, i.y + 1, home::host_art(&h));
@@ -400,9 +400,13 @@ fn host(c: &mut Canvas, app: &mut App, r: Rect) {
     } else {
         l.kv("RHOSTS", "não marcado", Ink::Dim);
     }
-    l.title("Services, vulns e creds");
+    l.blank();
     l.para(
-        "Vêm do banco do Metasploit, quando o motor for ligado.",
+        "Marque com m (ou Enter) para somar este alvo ao RHOSTS da tela Usar.",
+        Ink::Dim,
+    );
+    l.para(
+        "Com o módulo pronto, Shift+R abre o msfconsole e já roda.",
         Ink::Dim,
     );
     flow(c, app, i, &l.v);

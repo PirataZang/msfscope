@@ -17,7 +17,7 @@ expression: "render(80, 24, |a| keys(a, \"2\"))"
 │  6 Jobs          ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││                                                          │
-│  7 Hosts         ││                                                          │
+│  7 Alvos         ││                                                          │
 │  8 Sessões       ││                                                          │
 │  9 Console       │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ SSH Login Check Scanner ────────────────────────────────╮

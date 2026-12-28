@@ -17,7 +17,7 @@ expression: "render(80, 24, |a| a.use_module(EB))"
 │  6 Jobs          ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││                                                          │
-│  7 Hosts         ││  falta RHOSTS, LHOST                                     │
+│  7 Alvos         ││  falta RHOSTS, LHOST                                     │
 │  8 Sessões       │╰─ conjunto comum; a lista exata vem com o motor ──────────╯
 │  9 Console       │╭─ Comandos ───────────────────────────────────── y copia ─╮
 │                  ││ use exploit/windows/smb/ms17_010_eternalblue; set        │
@@ -25,4 +25,4 @@ expression: "render(80, 24, |a| a.use_module(EB))"
 │                  ││ 445; set LPORT 4444; run -j                              │
 │                  ││                                                          │
 ╰──────────────────╯╰──────────────────────────────────────────────────────────╯
- LISTA  Enter editar  Esc voltar  y copiar                Espaço ações  ? ajuda
+ LISTA  Enter editar  Esc voltar  R rodar no console      Espaço ações  ? ajuda

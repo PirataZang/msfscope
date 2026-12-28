@@ -17,12 +17,12 @@ expression: "render(80, 24, |a| a.open(Overlay::Help))"
 │  6 Jobs    │ f n        favorita e anota o módulo               │            │
 │            │ p          setg: vale para todo módulo             │            │
 │ WORKSPACE  │ e          digita um payload à mão                 │            │
-│  7 Hosts   │ y          copia os comandos                       │            │
-│  8 Sessões │ s          guarda os comandos num script           │            │
-│  9 Console │ m a        marca host, marca todos                 │            │
-│            │ n d        cria; em Hosts, d remove                │            │
+│  7 Alvos   │ Shift+R c  em Usar: roda ou faz check no msfconso… │            │
+│  8 Sessões │ y          copia os comandos                       │            │
+│  9 Console │ s          guarda os comandos num script           │            │
+│            │ m a        marca o alvo, marca todos               │            │
+│            │ n d        cria; em Alvos, d remove                │            │
 │            │ w          troca de workspace                      │            │
 │            │ T          troca o tema                            │            │
-│            │ q Ctrl+C   sai                                     │            │
 ╰────────────╰────────────────────────────────────────────────────╯────────────╯
  LISTA  Esc voltar  w workspace  : ir para  T tema        Espaço ações  ? ajuda

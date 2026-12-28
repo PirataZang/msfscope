@@ -17,7 +17,7 @@ expression: "render(80, 24, |a| keys(a, \"3\"))"
 │  6 Jobs          ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││ Nenhum favorito aqui. Em Busca, escolha um módulo e      │
-│  7 Hosts         ││ pressione f.                                             │
+│  7 Alvos         ││ pressione f.                                             │
 │  8 Sessões       ││                                                          │
 │  9 Console       │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ Módulo ─────────────────────────────────────────────────╮

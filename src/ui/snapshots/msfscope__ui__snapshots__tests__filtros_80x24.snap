@@ -17,7 +17,7 @@ expression: "render(80, 24, |a| { a.filters[2] = 1; keys(a, \"2tjj\"); })"
 │  6 Jobs     │ Check           ‹ todos ›                        │             │
 │             │ Ano             ‹ todos ›                        │             │
 │ WORKSPACE   ╰─ ←→ muda · x limpa · Esc fecha ──────────────────╯             │
-│  7 Hosts         ││                                                          │
+│  7 Alvos         ││                                                          │
 │  8 Sessões       ││                                                          │
 │  9 Console       │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ VSFTPD v2.3.4 Backdoor Command Execution ───────────────╮

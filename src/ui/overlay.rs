@@ -8,7 +8,7 @@ use super::{input_at, type_ink};
 use crate::app::{App, Dest, Edit, FILTERS, Hit, Overlay};
 use crate::util::{truncate, truncate_left};
 
-const HELP: [(&str, &str); 20] = [
+const HELP: [(&str, &str); 21] = [
     ("→ Enter", "entra na próxima coluna"),
     ("← Esc", "volta por onde veio"),
     ("↑ ↓ j k", "move ou rola"),
@@ -22,10 +22,11 @@ const HELP: [(&str, &str); 20] = [
     ("f n", "favorita e anota o módulo"),
     ("p", "setg: vale para todo módulo"),
     ("e", "digita um payload à mão"),
+    ("Shift+R c", "em Usar: roda ou faz check no msfconsole"),
     ("y", "copia os comandos"),
     ("s", "guarda os comandos num script"),
-    ("m a", "marca host, marca todos"),
-    ("n d", "cria; em Hosts, d remove"),
+    ("m a", "marca o alvo, marca todos"),
+    ("n d", "cria; em Alvos, d remove"),
     ("w", "troca de workspace"),
     ("T", "troca o tema"),
     ("q Ctrl+C", "sai"),

@@ -17,7 +17,7 @@ expression: "render(80, 24, |_| {})"
 │  6 Jobs          ││                              ││                          │
 │                  ││ Atalhos                      ││                          │
 │ WORKSPACE        ││ /       buscar módulo        ││                          │
-│  7 Hosts         ││ w       trocar de workspace  ││                          │
+│  7 Alvos         ││ w       trocar de workspace  ││                          │
 │  8 Sessões       ││ Ctrl+P  ir para qualquer co… ││                          │
 │  9 Console       ││ ?       todas as teclas      ││                          │
 │                  ││                              ││                          │

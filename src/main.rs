@@ -70,6 +70,15 @@ fn run() -> io::Result<()> {
     let _ = execute!(io::stdout(), EnableMouseCapture);
 
     let res = loop {
+        if let Some(cmds) = app.launch.take() {
+            // sai da TUI, entrega o terminal ao msfconsole e volta quando ele fecha
+            if let Err(e) = run_console(&cmds) {
+                app.say(format!("msfconsole: {e}"));
+            }
+            term = ratatui::init();
+            let _ = execute!(io::stdout(), EnableMouseCapture);
+            continue;
+        }
         if let Err(e) = term.draw(|f| ui::draw(f, &mut app)) {
             break Err(e);
         }
@@ -153,6 +162,28 @@ fn copy(text: &str) -> bool {
     let _ = write!(out, "\x1b]52;c;{}\x07", util::base64(text.as_bytes()));
     let _ = out.flush();
     false
+}
+
+/// Suspende a TUI e abre um msfconsole de verdade. Com comandos, passa um `.rc` com
+/// `use/set/run`; sem comandos, abre o console pelado. Volta à TUI quando o usuário sai.
+fn run_console(cmds: &[String]) -> io::Result<()> {
+    restore()?;
+    let mut cmd = Command::new("msfconsole");
+    cmd.arg("-q");
+    let rc = if cmds.is_empty() {
+        None
+    } else {
+        let mut p = std::env::temp_dir();
+        p.push(format!("msfscope-{}.rc", std::process::id()));
+        std::fs::write(&p, cmds.join("\n") + "\n")?;
+        cmd.arg("-r").arg(&p);
+        Some(p)
+    };
+    let status = cmd.status();
+    if let Some(p) = rc {
+        let _ = std::fs::remove_file(p);
+    }
+    status.map(|_| ())
 }
 
 fn restore() -> io::Result<()> {

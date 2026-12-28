@@ -17,17 +17,21 @@ msfconsole.
   o que o tipo, o rank e o check significam, com a descrição original embaixo.
 - **Favoritos**: marque um módulo com `f` e ele fica salvo em disco, com os
   mesmos filtros da Busca. `n` escreve uma nota no módulo.
-- **Usar**: preencha as options, escolha payload e target e copie os comandos
-  prontos com `y`. `p` faz um `setg`: o valor passa a valer para os outros
-  módulos. As options são um conjunto comum por tipo de módulo; o catálogo não
-  traz a lista exata, então confira com `show options`.
+- **Usar**: preencha as options, escolha payload e target e rode com `Shift+R`:
+  o msfscope sai da tela, abre um `msfconsole` de verdade com o `use`, os `set`
+  e o `run` já aplicados e te deixa no prompt para ver e interagir. `c` faz o
+  mesmo com `check`. `y` copia os comandos em vez de rodar. `p` faz um `setg`: o
+  valor passa a valer para os outros módulos. As options são um conjunto comum
+  por tipo de módulo; o catálogo não traz a lista exata, então confira com
+  `show options`.
 - **Scripts**: `s` em Usar guarda os comandos num `.rc`. A tela Scripts mostra o
   arquivo e copia a linha `msfconsole -q -r` que o executa.
-- **Hosts**: cadastre alvos por workspace e marque com `m` os que vão para o
-  `RHOSTS`.
+- **Alvos**: cadastre alvos por workspace e marque com `m` os que vão para o
+  `RHOSTS` da tela Usar.
 
-**Jobs**, **Sessões** e **Console** têm o lugar reservado e avisam que dependem
-do `msfrpcd`, que ainda não foi ligado.
+**Jobs**, **Sessões** e **Console** não executam nada por conta própria: os jobs
+e as sessões vivem no `msfconsole` que o `Shift+R` abre. A tela Console abre esse
+console com `Enter`, e cada uma explica os comandos (`jobs`, `sessions -i`).
 
 Tudo é salvo em `Documentos/msfscope`, em arquivos de texto.
 
@@ -91,7 +95,8 @@ Dentro da TUI:
 | `f` `n`           | favorita e anota o módulo                          |
 | `[` `]`           | troca a aba do detalhe                             |
 | `y` `s` `p`       | em Usar: copia, guarda no script, `setg`           |
-| `m` `a` `n` `d`   | em Hosts: marca um, marca todos, cria, remove      |
+| `R` `c`           | em Usar: roda (ou `check`) no msfconsole            |
+| `m` `a` `n` `d`   | em Alvos: marca um, marca todos, cria, remove      |
 | `w`               | troca de workspace                                 |
 | `z`               | amplia a coluna em foco                            |
 | `T`               | troca o tema (ameixa, lagoa, papel)                |
