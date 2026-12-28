@@ -54,23 +54,28 @@ Sem esse arquivo, a Busca abre vazia e avisa.
 
 ## Instalação
 
-### A partir do código
+Com o [Rust](https://rustup.rs) instalado (1.88 ou mais novo), um comando compila e instala:
 
 ```sh
-git clone https://github.com/PirataZang/msfscope msfscope
-cd msfscope
-cargo install --path .
+cargo install --git https://github.com/PirataZang/msfscope --locked
 ```
 
-O `cargo install` compila em modo release e copia o binário para
-`~/.cargo/bin`. Se esse diretório estiver no seu `PATH` (o `rustup` costuma
-deixar), o comando `msfscope` já fica disponível.
+A compilação leva um ou dois minutos. O executável fica em `~/.cargo/bin/msfscope`; se esse diretório está no seu `PATH` (o `rustup` costuma deixar), o comando `msfscope` já funciona.
+
+### Atualizar e desinstalar
+
+| | Comando |
+|---|---|
+| Atualizar para a versão mais nova | `cargo install --git https://github.com/PirataZang/msfscope --locked --force` |
+| Desinstalar | `cargo uninstall msfscope` |
 
 ### Sem instalar no sistema
 
-Para só compilar e rodar de dentro do repositório:
+Para compilar e rodar de dentro do repositório:
 
 ```sh
+git clone https://github.com/PirataZang/msfscope
+cd msfscope
 cargo run --release
 ```
 
