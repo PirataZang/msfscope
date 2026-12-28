@@ -1,0 +1,29 @@
+---
+source: src/ui/snapshots.rs
+assertion_line: 41
+expression: "render(Tab::Favoritos, 80, 24, |_| {})"
+---
+ msfscope · Metasploit Framework                                      4 módulos 
+ 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
+┌ Favoritos ─────────────────────┐┌ Módulo ────────────────────────────────────┐
+│/ buscar (nome, CVE, porta, serv││Escolha um módulo à esquerda. Aqui aparece o│
+│Tipo:tod… Platafor… Rank:tod…   ││que ele faz, o rank, o check e os riscos.   │
+│Check:to… Ano:todos             ││Enter abre em Usar.                         │
+│0 de 4 módulos                  ││                                            │
+│Nenhum favorito aqui. Em Busca, ││                                            │
+│escolha um módulo e pressione f.││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+│                                ││                                            │
+└────────────────────────────────┘└────────────────────────────────────────────┘
+ ↑↓ navegar  Enter usar  f favoritar  / buscar  ←→ filtro  espaço muda  x limpa

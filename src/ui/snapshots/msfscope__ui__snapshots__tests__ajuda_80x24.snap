@@ -1,0 +1,29 @@
+---
+source: src/ui/snapshots.rs
+assertion_line: 53
+expression: "render(Tab::Ajuda, 80, 24, |_| {})"
+---
+ msfscope · Metasploit Framework                                      4 módulos 
+ 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
+┌ Ajuda ───────────────────────────────────────────────────────────────────────┐
+│ABAS                                                                          │
+│1 Busca       procura e filtra módulos do Metasploit                          │
+│2 Favoritos   os módulos que você marcou com f                                │
+│3 Usar        prepara o módulo escolhido (options, payload, target)           │
+│4 Resultados  saída das execuções da sessão                                   │
+│5 Sessões     sessões abertas para interagir ou encerrar                      │
+│6 Shell       console do Metasploit embutido                                  │
+│7 Ajuda       esta tela                                                       │
+│                                                                              │
+│TECLAS                                                                        │
+│↑ ↓ / j k     navega a lista                                                  │
+│/             busca por nome, CVE, porta ou serviço                           │
+│← →           escolhe o filtro; espaço muda o valor                           │
+│f             favorita ou desfavorita o módulo                                │
+│Enter         abre o módulo escolhido na aba Usar                             │
+│x             limpa a busca e os filtros                                      │
+│Tab           próxima aba (Shift+Tab volta)                                   │
+│q / Ctrl+C    sai                                                             │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+ Tab abas  q sair

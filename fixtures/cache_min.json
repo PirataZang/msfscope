@@ -1,0 +1,54 @@
+{
+  "exploit/windows/smb/ms17_010_eternalblue": {
+    "name": "MS17-010 EternalBlue SMB Remote Windows Kernel Pool Corruption",
+    "fullname": "exploit/windows/smb/ms17_010_eternalblue",
+    "type": "exploit",
+    "rank": 200,
+    "disclosure_date": "2017-03-14 00:00:00 -0300",
+    "check": true,
+    "platform": "Windows",
+    "description": "This module is a port of the Equation Group ETERNALBLUE exploit.",
+    "references": ["CVE-2017-0144", "MSB-MS17-010", "URL-https://example"],
+    "rport": 445,
+    "author": ["Equation Group", "wvu <wvu@metasploit.com>"]
+  },
+  "auxiliary/scanner/ssh/ssh_login": {
+    "name": "SSH Login Check Scanner",
+    "fullname": "auxiliary/scanner/ssh/ssh_login",
+    "type": "auxiliary",
+    "rank": 300,
+    "disclosure_date": "1999-01-01 00:00:00 -0200",
+    "check": false,
+    "platform": "",
+    "description": "This module will test ssh logins on a range of machines.",
+    "references": ["CVE-1999-0502"],
+    "rport": 22,
+    "author": ["todb"]
+  },
+  "post/multi/gather/env": {
+    "name": "Multi Gather Environment Variables",
+    "fullname": "post/multi/gather/env",
+    "type": "post",
+    "rank": 500,
+    "disclosure_date": "",
+    "check": false,
+    "platform": "Linux,Unix,Windows",
+    "description": "This module gathers environment variables.",
+    "references": [],
+    "rport": null,
+    "author": ["egypt"]
+  },
+  "exploit/unix/ftp/vsftpd_234_backdoor": {
+    "name": "VSFTPD v2.3.4 Backdoor Command Execution",
+    "fullname": "exploit/unix/ftp/vsftpd_234_backdoor",
+    "type": "exploit",
+    "rank": 600,
+    "disclosure_date": "2011-07-03 00:00:00 -0300",
+    "check": true,
+    "platform": "Unix",
+    "description": "This module exploits a malicious backdoor in vsftpd 2.3.4.",
+    "references": ["CVE-2011-2523", "OSVDB-73573"],
+    "rport": 21,
+    "author": ["hdm <x@metasploit.com>"]
+  }
+}

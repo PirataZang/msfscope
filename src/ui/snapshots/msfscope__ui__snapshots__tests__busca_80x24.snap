@@ -1,0 +1,29 @@
+---
+source: src/ui/snapshots.rs
+assertion_line: 36
+expression: "render(Tab::Busca, 80, 24, |_| {})"
+---
+ msfscope · Metasploit Framework                                      4 módulos 
+ 1 Busca  2 Favs  3 Usar  4 Result.  5 Sessões  6 Shell  7 Ajuda                
+┌ Busca ─────────────────────────┐┌ Módulo escolhido ──────────────────────────┐
+│/ buscar (nome, CVE, porta, serv││auxiliary/scanner/ssh/ssh_login             │
+│Tipo:tod… Platafor… Rank:tod…   ││                                            │
+│Check:to… Ano:todos             ││O QUE É                                     │
+│4 de 4 módulos                  ││SSH Login Check Scanner                     │
+│  scanner/ssh/… 1999 normal    —││Varre, coleta ou testa sem necessariamente  │
+│  unix/ftp/vsf… 2011 excellent ✓││explorar.                                   │
+│  windows/smb/… 2017 average   ✓││                                            │
+│  multi/gather…    — great     —││FICHA                                       │
+│                                ││Tipo        auxiliary                       │
+│                                ││Rank        normal — Comum: funciona, mas   │
+│                                ││            depende do alvo.                │
+│                                ││Check       não — não há teste prévio; só   │
+│                                ││            rodando para saber              │
+│                                ││Disclosure  1999                            │
+│                                ││Porta       22                              │
+│                                ││CVE         CVE-1999-0502                   │
+│                                ││                                            │
+│                                ││DESCRIPTION (ORIGINAL)                      │
+│                                ││This module will test ssh logins on a range │
+└────────────────────────────────┘└────────────────────────────────────────────┘
+ ↑↓ navegar  Enter usar  f favoritar  / buscar  ←→ filtro  espaço muda  x limpa
