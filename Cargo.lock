@@ -707,6 +707,7 @@ dependencies = [
  "insta",
  "ratatui",
  "serde_json",
+ "signal-hook",
  "unicode-width",
 ]
 

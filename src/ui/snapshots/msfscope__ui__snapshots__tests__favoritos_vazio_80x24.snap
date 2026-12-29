@@ -12,12 +12,12 @@ expression: "render(80, 24, |a| keys(a, \"3\"))"
 │▌ 3 Favoritos     ││                      ▄████████████▄                      │
 │                  ││                     ▄██████████████▄                     │
 │ EXECUÇÃO         ││                     ▀██████████████▀                     │
-│  4 Usar          ││                      ▀████████████▀                      │
-│  5 Scripts       ││                        ▀▀██████▀▀                        │
-│  6 Jobs          ││                                                          │
-│                  ││                                                          │
-│ WORKSPACE        ││ Nenhum favorito aqui. Em Busca, escolha um módulo e      │
-│  7 Alvos         ││ pressione f.                                             │
+│  4 Alvos         ││                      ▀████████████▀                      │
+│  5 Usar          ││                        ▀▀██████▀▀                        │
+│  6 Scripts       ││                                                          │
+│  7 Jobs          ││                                                          │
+│                  ││ Nenhum favorito aqui. Em Busca, escolha um módulo e      │
+│ WORKSPACE        ││ pressione f.                                             │
 │  8 Sessões       ││                                                          │
 │  9 Console       │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ Módulo ─────────────────────────────────────────────────╮

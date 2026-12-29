@@ -12,12 +12,12 @@ expression: "render(80, 24, |a| keys(a, \"2\"))"
 │  3 Favoritos     ││   windows/smb/ms17_010_eternalblue      2017 average   ✓ │
 │                  ││   multi/gather/env                         — great     — │
 │ EXECUÇÃO         ││                                                          │
-│  4 Usar          ││                                                          │
-│  5 Scripts       ││                                                          │
-│  6 Jobs          ││                                                          │
+│  4 Alvos         ││                                                          │
+│  5 Usar          ││                                                          │
+│  6 Scripts       ││                                                          │
+│  7 Jobs          ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││                                                          │
-│  7 Alvos         ││                                                          │
 │  8 Sessões       ││                                                          │
 │  9 Console       │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ SSH Login Check Scanner ────────────────────────────────╮

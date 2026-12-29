@@ -49,7 +49,7 @@ mod tests {
     fn inicio_120x40() {
         insta::assert_snapshot!(render(120, 40, |a| {
             a.use_module(EB);
-            keys(a, "7n10.0.0.5 srv Windows 10\nn10.0.0.6 web Linux\nm1");
+            keys(a, "4n10.0.0.5 srv Windows 10\nn10.0.0.6 web Linux\nm1");
             a.say("");
         }));
     }
@@ -93,7 +93,7 @@ mod tests {
     fn scripts_80x24() {
         insta::assert_snapshot!(render(80, 24, |a| {
             a.use_module(EB);
-            keys(a, "s5\n");
+            keys(a, "s\n6"); // salva pelo modal e vai para a seção Scripts (agora 6)
         }));
     }
 
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn hosts_120x40() {
         insta::assert_snapshot!(render(120, 40, |a| {
-            keys(a, "7n10.0.0.5 srv Windows 10\nm");
+            keys(a, "4n10.0.0.5 srv Windows 10\nm");
         }));
     }
 

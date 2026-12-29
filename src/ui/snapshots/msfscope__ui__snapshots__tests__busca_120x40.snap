@@ -12,12 +12,12 @@ expression: "render(120, 40, |a| keys(a, \"2\"))"
 │  3 Favoritos       ││   …dows/smb/ms17_010_eternalblue  2017 average   ✓ ││  ▀████████████▀    CVE-1999-0502         │
 │                    ││   multi/gather/env                   — great     — ││    ▀▀██████▀▀                            │
 │ EXECUÇÃO           ││                                                    ││                                          │
-│  4 Usar            ││                                                    ││ Info  Options  Targets  Refs  Nota       │
-│  5 Scripts         ││                                                    ││ ━━━━  ───────  ───────  ────  ────       │
-│  6 Jobs            ││                                                    ││                                          │
-│                    ││                                                    ││ SSH Login Check Scanner                  │
-│ WORKSPACE          ││                                                    ││ Varre, coleta ou testa sem               │
-│  7 Alvos           ││                                                    ││ necessariamente explorar.                │
+│  4 Alvos           ││                                                    ││ Info  Options  Targets  Refs  Nota       │
+│  5 Usar            ││                                                    ││ ━━━━  ───────  ───────  ────  ────       │
+│  6 Scripts         ││                                                    ││                                          │
+│  7 Jobs            ││                                                    ││ SSH Login Check Scanner                  │
+│                    ││                                                    ││ Varre, coleta ou testa sem               │
+│ WORKSPACE          ││                                                    ││ necessariamente explorar.                │
 │  8 Sessões         ││                                                    ││                                          │
 │  9 Console         ││                                                    ││ Rank        normal                       │
 │                    ││                                                    ││             Comum: funciona, mas depende │

@@ -12,12 +12,12 @@ expression: "render(80, 24, |a| a.open(Overlay::Help))"
 │  3 Favorito│ Espaço     o que dá para fazer agora               │━━━━━     2 │
 │            │ Ctrl+P :   ir para módulo, seção ou tema           │            │
 │ EXECUÇÃO   │ [ ]        troca a aba do detalhe                  │━────     1 │
-│  4 Usar    │ z          amplia a coluna em foco                 │            │
-│  5 Scripts │ / t x o    busca, filtros, limpa, ordena           │━────     1 │
-│  6 Jobs    │ f n        favorita e anota o módulo               │            │
-│            │ p          setg: vale para todo módulo             │            │
-│ WORKSPACE  │ e          digita um payload à mão                 │            │
-│  7 Alvos   │ Shift+R c  em Usar: roda ou faz check no msfconso… │            │
+│  4 Alvos   │ z          amplia a coluna em foco                 │            │
+│  5 Usar    │ / t x o    busca, filtros, limpa, ordena           │━────     1 │
+│  6 Scripts │ f n        favorita e anota o módulo               │            │
+│  7 Jobs    │ p          setg: vale para todo módulo             │            │
+│            │ e          digita um payload à mão                 │            │
+│ WORKSPACE  │ Shift+R c  em Usar: roda ou faz check no msfconso… │            │
 │  8 Sessões │ y          copia os comandos                       │            │
 │  9 Console │ s          nomeia e guarda os comandos num script  │            │
 │            │ m a        marca o alvo, marca todos               │            │

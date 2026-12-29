@@ -12,12 +12,12 @@ expression: "render(80, 24, |a| keys(a, \"9\"))"
 │  3 Favoritos     ││                     ████████████████                     │
 │                  ││                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                     │
 │ EXECUÇÃO         ││                                                          │
-│  4 Usar          ││                                                          │
-│  5 Scripts       ││ O console completo do Metasploit, com tudo que o         │
-│  6 Jobs          ││ msfconsole faz.                                          │
-│                  ││                                                          │
-│ WORKSPACE        ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
-│  7 Alvos         ││ abre já com use, set e run prontos.                      │
+│  4 Alvos         ││                                                          │
+│  5 Usar          ││ O console completo do Metasploit, com tudo que o         │
+│  6 Scripts       ││ msfconsole faz.                                          │
+│  7 Jobs          ││                                                          │
+│                  ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
+│ WORKSPACE        ││ abre já com use, set e run prontos.                      │
 │  8 Sessões       ││                                                          │
 │▌ 9 Console       ││                                                          │
 │                  ││                                                          │

@@ -39,11 +39,29 @@ fn main() {
         None => {}
     }
 
+    survive_interrupts();
     if let Err(e) = run() {
         eprintln!("msfscope: {e}");
         std::process::exit(1);
     }
 }
+
+/// Enquanto o msfconsole roda (fora do modo raw), o Ctrl+C vira SIGINT e, no padrão,
+/// mataria o msfscope junto. Registrar um sinalizador troca esse padrão por só marcar
+/// um flag: o msfscope sobrevive e o msfconsole trata o próprio Ctrl+C. No modo raw da
+/// TUI o Ctrl+C é tecla, não sinal, então isto não interfere na interface.
+#[cfg(unix)]
+fn survive_interrupts() {
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+    let flag = Arc::new(AtomicBool::new(false));
+    for sig in [signal_hook::consts::SIGINT, signal_hook::consts::SIGQUIT] {
+        let _ = signal_hook::flag::register(sig, Arc::clone(&flag));
+    }
+}
+
+#[cfg(not(unix))]
+fn survive_interrupts() {}
 
 fn load_cache() -> String {
     util::cache_path()

@@ -230,17 +230,22 @@ pub fn usar(c: &mut Canvas, app: &mut App, r: Rect) {
             }
         }
     }
-    let cur = app.sel[3];
+    let cur = app.sel[Sec::Usar.index()];
     let at = rows
         .iter()
         .position(|r| r.is_some_and(|r| r.1 == cur))
         .unwrap_or(0);
     // o cabeçalho do primeiro grupo aparece junto do primeiro campo
     let want = if cur == 0 { 0 } else { at };
-    app.off[3] = scroll_offset(app.off[3], want, body.height as usize, rows.len());
+    app.off[Sec::Usar.index()] = scroll_offset(
+        app.off[Sec::Usar.index()],
+        want,
+        body.height as usize,
+        rows.len(),
+    );
     for (y, row) in rows
         .iter()
-        .skip(app.off[3])
+        .skip(app.off[Sec::Usar.index()])
         .take(body.height as usize)
         .enumerate()
     {

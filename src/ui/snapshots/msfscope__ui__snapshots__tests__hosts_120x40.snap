@@ -1,6 +1,6 @@
 ---
 source: src/ui/snapshots.rs
-expression: "render(120, 40, |a| { keys(a, \"7n10.0.0.5 srv Windows 10\\nm\"); })"
+expression: "render(120, 40, |a| { keys(a, \"4n10.0.0.5 srv Windows 10\\nm\"); })"
 ---
  ◆ default  Alvos                                                                                    ◆ 1 alvo em RHOSTS
 ╭─ msfscope ─────────╮╭─ Alvos ────────────────────────── 1 de 1 → RHOSTS ─╮╭─ 10.0.0.5 ───────────────────────────────╮
@@ -12,12 +12,12 @@ expression: "render(120, 40, |a| { keys(a, \"7n10.0.0.5 srv Windows 10\\nm\"); }
 │  3 Favoritos       ││                                                    ││                                          │
 │                    ││                                                    ││ Marque com m (ou Enter) para somar este  │
 │ EXECUÇÃO           ││                                                    ││ alvo ao RHOSTS da tela Usar.             │
-│  4 Usar            ││                                                    ││ Com o módulo pronto, Shift+R abre o      │
-│  5 Scripts         ││                                                    ││ msfconsole e já roda.                    │
-│  6 Jobs            ││                                                    ││                                          │
+│▌ 4 Alvos         1 ││                                                    ││ Com o módulo pronto, Shift+R abre o      │
+│  5 Usar            ││                                                    ││ msfconsole e já roda.                    │
+│  6 Scripts         ││                                                    ││                                          │
+│  7 Jobs            ││                                                    ││                                          │
 │                    ││                                                    ││                                          │
 │ WORKSPACE          ││                                                    ││                                          │
-│▌ 7 Alvos         1 ││                                                    ││                                          │
 │  8 Sessões         ││                                                    ││                                          │
 │  9 Console         ││                                                    ││                                          │
 │                    ││                                                    ││                                          │

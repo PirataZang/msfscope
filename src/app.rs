@@ -36,13 +36,18 @@ impl Sec {
         Sec::Inicio,
         Sec::Busca,
         Sec::Favoritos,
+        Sec::Hosts,
         Sec::Usar,
         Sec::Scripts,
         Sec::Jobs,
-        Sec::Hosts,
         Sec::Sessoes,
         Sec::Console,
     ];
+
+    /// Posição da seção no trilho (e número da tecla). Evita índices fixos em `sel`/`off`.
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|&s| s == self).unwrap_or(0)
+    }
     pub fn label(self) -> &'static str {
         match self {
             Sec::Inicio => "Início",
@@ -60,8 +65,8 @@ impl Sec {
         match self {
             Sec::Inicio => "GERAL",
             Sec::Busca | Sec::Favoritos => "MÓDULOS",
-            Sec::Usar | Sec::Scripts | Sec::Jobs => "EXECUÇÃO",
-            Sec::Hosts | Sec::Sessoes | Sec::Console => "WORKSPACE",
+            Sec::Hosts | Sec::Usar | Sec::Scripts | Sec::Jobs => "EXECUÇÃO",
+            Sec::Sessoes | Sec::Console => "WORKSPACE",
         }
     }
     /// Seções sem lista própria: apontam para o msfconsole (Console abre com Enter).
@@ -562,7 +567,7 @@ impl App {
     }
 
     pub fn current_host(&self) -> Option<&Host> {
-        self.ws_hosts().get(self.sel[6]).copied()
+        self.ws_hosts().get(self.sel[Sec::Hosts.index()]).copied()
     }
 
     fn set_workspace(&mut self, i: usize) {
@@ -571,8 +576,8 @@ impl App {
         }
         self.ws = i;
         self.marks.clear();
-        self.sel[6] = 0;
-        self.off[6] = 0;
+        self.sel[Sec::Hosts.index()] = 0;
+        self.off[Sec::Hosts.index()] = 0;
         self.detail_scroll = 0;
         self.save_prefs();
         self.say(format!("Workspace: {}", self.workspace()));
@@ -593,7 +598,7 @@ impl App {
         let os = parts.collect::<Vec<_>>().join(" ");
         self.say(format!("{addr} entrou em {ws}"));
         self.hosts.push(Host { ws, addr, name, os });
-        self.sel[6] = self.ws_hosts().len() - 1;
+        self.sel[Sec::Hosts.index()] = self.ws_hosts().len() - 1;
         self.save_hosts();
     }
 
@@ -603,7 +608,8 @@ impl App {
         };
         self.hosts.retain(|x| *x != h);
         self.marks.retain(|m| *m != h.addr);
-        self.sel[6] = self.sel[6].min(self.ws_hosts().len().saturating_sub(1));
+        self.sel[Sec::Hosts.index()] =
+            self.sel[Sec::Hosts.index()].min(self.ws_hosts().len().saturating_sub(1));
         self.foc = Focus::Main;
         self.save_hosts();
         self.say(format!("{} saiu de {}", h.addr, h.ws));
@@ -681,8 +687,8 @@ impl App {
             let v = self.marks.join(" ");
             self.set_field("RHOSTS", &v);
         }
-        self.sel[3] = 0;
-        self.off[3] = 0;
+        self.sel[Sec::Usar.index()] = 0;
+        self.off[Sec::Usar.index()] = 0;
         self.usar_tab = 0;
         self.payload_cursor = 0;
         self.target_cursor = 0;
@@ -703,11 +709,11 @@ impl App {
     }
 
     pub fn current_field(&self) -> Option<&OptField> {
-        self.fields().nth(self.sel[3])
+        self.fields().nth(self.sel[Sec::Usar.index()])
     }
 
     fn current_field_mut(&mut self) -> Option<&mut OptField> {
-        let n = self.sel[3];
+        let n = self.sel[Sec::Usar.index()];
         self.opt_rows
             .iter_mut()
             .filter_map(|r| match r {
@@ -785,7 +791,7 @@ impl App {
         }
         if let Some(miss) = options::missing_required(&self.opt_rows).first().cloned() {
             let at = self.fields().position(|f| f.name == miss);
-            self.sel[3] = at.unwrap_or(0);
+            self.sel[Sec::Usar.index()] = at.unwrap_or(0);
             self.foc = Focus::Main;
             self.say(format!("Falta preencher {miss}"));
             return;
@@ -821,7 +827,7 @@ impl App {
         } else {
             self.scripts.push((name.into(), text.into()));
         }
-        self.sel[4] = self.scripts.iter().position(|s| s.0 == name).unwrap_or(0);
+        self.sel[Sec::Scripts.index()] = self.scripts.iter().position(|s| s.0 == name).unwrap_or(0);
         self.say(if text.is_empty() {
             format!("Script {name} criado")
         } else {
@@ -831,7 +837,7 @@ impl App {
 
     /// A linha de shell que roda o script escolhido.
     pub fn script_command(&self) -> Option<String> {
-        let name = &self.scripts.get(self.sel[4])?.0;
+        let name = &self.scripts.get(self.sel[Sec::Scripts.index()])?.0;
         let path = self
             .store
             .scripts_dir()
@@ -908,7 +914,7 @@ impl App {
         self.clear_filters();
         self.go(Sec::Busca, Focus::Detail);
         self.info_tab = 0;
-        self.sel[1] = self
+        self.sel[Sec::Busca.index()] = self
             .visible()
             .iter()
             .position(|&v| self.modules[v].fullname == full)
@@ -1241,7 +1247,8 @@ impl App {
         match self.edit.take() {
             Some(Edit::Palette) => self.go_dest(),
             Some(Edit::Field) => {
-                self.sel[3] = clamp_move(self.sel[3], 1, self.fields().count());
+                self.sel[Sec::Usar.index()] =
+                    clamp_move(self.sel[Sec::Usar.index()], 1, self.fields().count());
             }
             Some(Edit::Note) => self.set_note(text),
             Some(Edit::NewHost) => self.add_host(&text),
@@ -1711,9 +1718,9 @@ mod tests {
         let mut a = app();
         a.use_module(EB);
         let lhost = lhost_of(&a);
-        a.sel[3] = lhost;
+        a.sel[Sec::Usar.index()] = lhost;
         keys(&mut a, "\n10.0.0.1\n");
-        a.sel[3] = lhost;
+        a.sel[Sec::Usar.index()] = lhost;
         keys(&mut a, "p");
         a.use_module("exploit/unix/ftp/vsftpd_234_backdoor");
         assert_eq!(value(&a, "LHOST"), "10.0.0.1");
@@ -1721,7 +1728,7 @@ mod tests {
         a.use_module(EB);
         a.use_module("exploit/unix/ftp/vsftpd_234_backdoor");
         assert_eq!(value(&a, "LPORT"), "9001");
-        a.sel[3] = lhost_of(&a);
+        a.sel[Sec::Usar.index()] = lhost_of(&a);
         keys(&mut a, "p");
         assert!(a.setg.is_empty(), "p de novo desfaz o setg");
     }
@@ -1730,7 +1737,7 @@ mod tests {
     fn run_points_at_the_missing_option() {
         let mut a = app();
         a.use_module(EB);
-        a.sel[3] = 1;
+        a.sel[Sec::Usar.index()] = 1;
         keys(&mut a, "r");
         assert_eq!(a.current_field().unwrap().name, "RHOSTS");
         assert_eq!(a.status(), Some("Falta preencher RHOSTS"));
@@ -1809,7 +1816,7 @@ mod tests {
         keys(&mut a, "2fnminha nota\n");
         let noted = a.current().unwrap().fullname.clone();
         a.use_module(EB);
-        keys(&mut a, "s\nTwnlab\n7n10.0.0.9 alvo Linux\n");
+        keys(&mut a, "s\nTwnlab\n4n10.0.0.9 alvo Linux\n");
         let b = open();
         assert_eq!(b.note(&noted), Some("minha nota"));
         assert_eq!(b.favs, vec![noted]);
