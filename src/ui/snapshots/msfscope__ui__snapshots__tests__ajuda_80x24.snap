@@ -17,7 +17,7 @@ expression: "render(80, 24, |a| a.open(Overlay::Help))"
 │  6 Scripts │ f n        favorita e anota o módulo               │            │
 │  7 Jobs    │ p          setg: vale para todo módulo             │            │
 │            │ e          digita um payload à mão                 │            │
-│ WORKSPACE  │ Shift+R c  em Usar: roda ou faz check no msfconso… │            │
+│ WORKSPACE  │ Shift+R    roda no console: módulo (Usar) ou scri… │            │
 │  8 Sessões │ y          copia os comandos                       │            │
 │  9 Console │ s          nomeia e guarda os comandos num script  │            │
 │            │ m a        marca o alvo, marca todos               │            │

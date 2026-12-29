@@ -22,7 +22,10 @@ const HELP: [(&str, &str); 21] = [
     ("f n", "favorita e anota o módulo"),
     ("p", "setg: vale para todo módulo"),
     ("e", "digita um payload à mão"),
-    ("Shift+R c", "em Usar: roda ou faz check no msfconsole"),
+    (
+        "Shift+R",
+        "roda no console: módulo (Usar) ou script (Scripts)",
+    ),
     ("y", "copia os comandos"),
     ("s", "nomeia e guarda os comandos num script"),
     ("m a", "marca o alvo, marca todos"),

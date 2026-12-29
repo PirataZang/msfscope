@@ -835,6 +835,17 @@ impl App {
         });
     }
 
+    /// Roda o `.rc` selecionado num msfconsole de verdade (mesmo fluxo do Shift+R na Usar).
+    fn launch_script(&mut self) {
+        match self.scripts.get(self.sel[Sec::Scripts.index()]) {
+            Some((_, body)) if !body.trim().is_empty() => {
+                self.launch = Some(body.lines().map(String::from).collect());
+            }
+            Some(_) => self.say("Script vazio"),
+            None => {}
+        }
+    }
+
     /// A linha de shell que roda o script escolhido.
     pub fn script_command(&self) -> Option<String> {
         let name = &self.scripts.get(self.sel[Sec::Scripts.index()])?.0;
@@ -1088,6 +1099,7 @@ impl App {
                 Sec::Scripts => {
                     add("n", ch('n'), "novo script");
                     if !self.scripts.is_empty() {
+                        add("R", ch('R'), "rodar no console");
                         add("y", ch('y'), "copiar linha");
                     }
                 }
@@ -1469,6 +1481,7 @@ impl App {
             Char('c') if usar => self.launch_console(false),
 
             Char('n') if scripts => self.start_edit(Edit::NewScript),
+            Char('r' | 'R') if scripts => self.launch_script(),
             Char('y') if scripts => self.copy_script(),
 
             Char('n') if hosts => self.start_edit(Edit::NewHost),
@@ -1691,6 +1704,20 @@ mod tests {
         assert!(!cmds.iter().any(|c| c.starts_with("set PAYLOAD")));
         keys(&mut a, "c"); // check troca o run final
         assert_eq!(a.launch.take().unwrap().last().unwrap(), "check");
+    }
+
+    #[test]
+    fn shift_r_on_scripts_runs_the_rc() {
+        let mut a = app();
+        a.use_module(EB);
+        a.set_field("RHOSTS", "10.0.0.5");
+        a.set_field("LHOST", "10.0.0.1");
+        keys(&mut a, "s\n"); // salva o script pelo modal
+        keys(&mut a, "6R"); // vai para Scripts e roda
+        let cmds = a.launch.take().expect("rodou o script");
+        assert_eq!(cmds.first().unwrap(), &format!("use {EB}"));
+        assert!(cmds.iter().any(|c| c == "set RHOSTS 10.0.0.5"));
+        assert_eq!(cmds.last().unwrap(), "run");
     }
 
     #[test]
