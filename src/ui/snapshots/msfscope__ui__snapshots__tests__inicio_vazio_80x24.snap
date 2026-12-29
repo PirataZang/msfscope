@@ -7,7 +7,7 @@ expression: "render(80, 24, |_| {})"
 │ GERAL            ││         █▄ ▄█ ▄▀▀▀ █▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▄ █▀▀▄ █▀▀▀         │
 │▌ 1 Início        ││         █ ▀ █  ▀▀▄ █▀▀   ▀▀▄ █    █  █ █▀▀  █▀▀          │
 │                  ││         ▀   ▀ ▀▀▀  ▀    ▀▀▀   ▀▀▀  ▀▀  ▀    ▀▀▀▀         │
-│ MÓDULOS          │╰─ 7 Hosts, n adiciona o primeiro ─────────────────────────╯
+│ MÓDULOS          │╰─ 4 Alvos, n adiciona o primeiro ─────────────────────────╯
 │  2 Busca       4 │╭─ Recentes ───────────────────╮╭─ Catálogo ─────────── 4 ─╮
 │  3 Favoritos     ││ O que você abrir em Usar     ││ exploit   ━━━━━━━━     2 │
 │                  ││ aparece aqui.                ││                          │

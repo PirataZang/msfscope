@@ -188,6 +188,10 @@ pub struct App {
     hist: Vec<(Sec, Focus)>,
     pub theme: Theme,
     pub zoom: bool,
+    /// As seções estão no menu do topo (e não no trilho); o desenho atualiza a cada quadro.
+    pub menu: bool,
+    /// Quadros de animação já passados.
+    pub tick: usize,
 
     pub query: String,
     /// Índice de cada filtro em suas opções (0 = "todos").
@@ -1068,6 +1072,9 @@ impl App {
         if let Some(w) = what {
             add("Enter", KeyCode::Enter, w);
         }
+        if !inside && self.menu {
+            add("←→", KeyCode::Right, "seção");
+        }
         if inside {
             add("Esc", KeyCode::Esc, "voltar");
             match self.sec {
@@ -1415,7 +1422,13 @@ impl App {
         let scripts = inside && self.sec == Sec::Scripts;
         let tabs = self.foc == Focus::Detail && (self.sec.is_list() || self.sec == Sec::Usar);
         let i = self.sec_index();
+        // no menu do topo as seções ficam lado a lado e o conteúdo, embaixo
+        let menu = self.menu && self.foc == Focus::Rail;
         match code {
+            Left | Char('h') if menu => self.move_by(-1),
+            Right | Char('l') if menu => self.move_by(1),
+            Down | Char('j') if menu => self.enter(),
+            Up | Char('k') if menu => {}
             Char('q') => self.should_quit = true,
             Up | Char('k') => self.move_by(-1),
             Down | Char('j') => self.move_by(1),
@@ -1672,6 +1685,19 @@ mod tests {
         assert_eq!((a.sec, a.foc), (Sec::Busca, Focus::Detail));
         keys(&mut a, "\x1b\x1b\x1b");
         assert_eq!((a.sec, a.foc), (Sec::Busca, Focus::Rail));
+    }
+
+    #[test]
+    fn top_menu_moves_sideways_and_down_enters() {
+        let mut a = app();
+        a.menu = true;
+        a.foc = Focus::Rail;
+        a.on_key(KeyEvent::from(KeyCode::Right));
+        assert_eq!((a.sec, a.foc), (Sec::Busca, Focus::Rail));
+        a.on_key(KeyEvent::from(KeyCode::Left));
+        assert_eq!((a.sec, a.foc), (Sec::Inicio, Focus::Rail));
+        a.on_key(KeyEvent::from(KeyCode::Down));
+        assert_eq!((a.sec, a.foc), (Sec::Inicio, Focus::Main));
     }
 
     #[test]

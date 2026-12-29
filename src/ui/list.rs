@@ -432,7 +432,7 @@ pub fn engine(c: &mut Canvas, app: &App, r: Rect) {
     };
     let w = i.width.min(60);
     let mut y = i.y + i.height.saturating_sub(16) / 3;
-    if app.sec != Sec::Console || i.height < 30 {
+    if app.sec != Sec::Console || app.menu || i.height < 30 {
         c.art(i.x + (i.width - 16) / 2, y, &art::POST);
         y += 8;
     }

@@ -7,7 +7,7 @@ use super::art::{self, Art};
 use super::canvas::{Canvas, width};
 use super::theme::{Ink, rank_ink};
 use super::{short, type_ink};
-use crate::app::{App, Focus, Hit, Host};
+use crate::app::{App, Focus, Hit, Host, Sec};
 use crate::msf::rank::rank_name;
 use crate::util::{truncate, truncate_left};
 
@@ -20,13 +20,13 @@ pub fn host_art(h: &Host) -> &'static Art {
 }
 
 pub fn draw(c: &mut Canvas, app: &mut App, r: Rect) {
-    let tall = r.height >= 32;
+    let tall = r.height >= 30;
     let bh = if tall { 15 } else { 5 };
     let n = app.ws_hosts().len();
     let foot = match n {
-        0 => "7 Hosts, n adiciona o primeiro".to_string(),
-        1 => "1 host".into(),
-        n => format!("{n} hosts"),
+        0 => "4 Alvos, n adiciona o primeiro".to_string(),
+        1 => "1 alvo".into(),
+        n => format!("{n} alvos"),
     };
     let i = c.pane(
         Rect::new(r.x, r.y, r.width, bh),
@@ -77,7 +77,7 @@ fn map(c: &mut Canvas, app: &App, r: Rect) {
         let pad = 18u16.saturating_sub(width(&label)) / 2;
         c.put((x + pad).saturating_sub(1), line + 1, &label, k, on);
         if host.is_some() {
-            c.hit(Rect::new(x, r.y, 16, 8), Hit::Section(6));
+            c.hit(Rect::new(x, r.y, 16, 8), Hit::Section(Sec::Hosts.index()));
         }
     }
     if hosts.len() as u16 + 1 > n {

@@ -1,7 +1,20 @@
+<div align="center">
+
+<img src="assets/msfscope.png" alt="msfscope" width="420">
+
 # msfscope
 
-TUI para buscar, explicar e preparar módulos do Metasploit Framework, sem
-decorar nomes de módulo nem ficar lendo `search` no console. Irmão do
+TUI para buscar, explicar e preparar módulos do Metasploit sem decorar nome de
+módulo nem ficar lendo `search` no console.
+
+![Rust 1.88+](https://img.shields.io/badge/Rust-1.88%2B-ce422b?logo=rust&logoColor=white)
+![ratatui](https://img.shields.io/badge/TUI-ratatui-4fb8ab)
+![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-8c7a96)
+
+</div>
+
+Lê o catálogo local do Metasploit, explica em português o que cada módulo faz e
+abre um `msfconsole` com o `use`, os `set` e o `run` já aplicados. Irmão do
 [nscope](https://github.com/) (que faz o mesmo para o nmap).
 
 A navegação e as dicas de tecla são em português. Tudo que vem do Metasploit
@@ -96,6 +109,7 @@ Dentro da TUI:
 | `←` ou `Esc`      | volta por onde você veio                           |
 | `↑` `↓`           | move ou rola (ou `j` / `k`)                        |
 | `1` a `9`         | pula para a seção (`Tab` vai para a próxima)       |
+| `←` `→` no menu   | troca de seção; `↓` ou `Enter` entra               |
 | `Espaço`          | lista o que dá para fazer naquele momento          |
 | `Ctrl+P` ou `:`   | vai direto a um módulo, seção, workspace ou tema   |
 | `/`               | busca por nome, CVE, porta ou serviço              |

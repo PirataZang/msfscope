@@ -375,8 +375,8 @@ fn host(c: &mut Canvas, app: &mut App, r: Rect) {
         return;
     };
     let mut i = c.pane(r, &h.addr, "", on, "m → RHOSTS");
-    // em janela larga o trilho já mostra o desenho
-    if c.area().width < 100 && i.height >= 18 {
+    // com trilho em janela larga, é ele que mostra o desenho
+    if (app.menu || c.area().width < 100) && i.height >= 18 {
         c.art(i.x, i.y + 1, home::host_art(&h));
         i = Rect::new(i.x, i.y + 8, i.width, i.height - 8);
     }

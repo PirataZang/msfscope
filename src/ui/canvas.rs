@@ -115,6 +115,11 @@ impl Canvas<'_> {
         x + width(s) + 3
     }
 
+    /// Texto numa barra cheia, sem respiro próprio.
+    pub fn bar_label(&mut self, x: u16, y: u16, s: &str, ink: Ink) {
+        self.write(x, y, s, Ink::Bg, Some(ink), true);
+    }
+
     /// Fundo e marcador da linha selecionada; `r` é a linha dentro do painel.
     pub fn selected(&mut self, r: Rect, focused: bool) {
         let x = r.x.saturating_sub(1);
@@ -141,14 +146,8 @@ impl Canvas<'_> {
         }
     }
 
-    /// Painel arredondado com título, contagem à direita e nota no rodapé.
-    /// Devolve a área interna, com uma coluna de respiro de cada lado.
-    pub fn pane(&mut self, r: Rect, title: &str, info: &str, on: bool, foot: &str) -> Rect {
-        let r = r.intersection(self.buf.area);
-        if r.width < 6 || r.height < 2 {
-            return Rect::new(r.x, r.y, 0, 0);
-        }
-        let ink = if on { Ink::Acc } else { Ink::Line };
+    /// Caixa arredondada de uma cor só, com fundo de painel. `r` tem ao menos 2x2.
+    pub fn frame(&mut self, r: Rect, ink: Ink) {
         self.fill(r, Ink::Pan);
         let (x, y, w, h) = (r.x, r.y, r.width, r.height);
         let bar = "─".repeat(w as usize - 2);
@@ -158,6 +157,17 @@ impl Canvas<'_> {
             self.put(x, y + i, "│", ink, false);
             self.put(x + w - 1, y + i, "│", ink, false);
         }
+    }
+
+    /// Painel arredondado com título, contagem à direita e nota no rodapé.
+    /// Devolve a área interna, com uma coluna de respiro de cada lado.
+    pub fn pane(&mut self, r: Rect, title: &str, info: &str, on: bool, foot: &str) -> Rect {
+        let r = r.intersection(self.buf.area);
+        if r.width < 6 || r.height < 2 {
+            return Rect::new(r.x, r.y, 0, 0);
+        }
+        self.frame(r, if on { Ink::Acc } else { Ink::Line });
+        let (x, y, w, h) = (r.x, r.y, r.width, r.height);
         if on {
             for i in 1..w - 1 {
                 let k = self.t.mix(Ink::Acc, Ink::Hi, f32::from(i) / f32::from(w));
@@ -181,13 +191,24 @@ impl Canvas<'_> {
     }
 
     pub fn art(&mut self, x: u16, y: u16, a: &Art) {
-        let ink = |c: u8| {
+        self.pixels(x, y, &a.rows, |c, _| {
             a.ink
                 .iter()
                 .find(|i| i.0 == char::from(c))
                 .map(|&(_, (r, g, b))| Ink::Rgb(r, g, b))
-        };
-        for (n, pair) in a.rows.chunks(2).enumerate() {
+        });
+    }
+
+    /// Junta duas linhas de pixels em cada linha da tela. `ink` recebe a letra e a
+    /// diagonal (x + y) do pixel; `None` é transparente. Pede um número par de linhas.
+    pub fn pixels(
+        &mut self,
+        x: u16,
+        y: u16,
+        rows: &[&str],
+        ink: impl Fn(u8, usize) -> Option<Ink>,
+    ) {
+        for (n, pair) in rows.chunks(2).enumerate() {
             for (i, (&u, &d)) in pair[0]
                 .as_bytes()
                 .iter()
@@ -195,7 +216,7 @@ impl Canvas<'_> {
                 .enumerate()
             {
                 let (cx, cy) = (x + i as u16, y + n as u16);
-                match (ink(u), ink(d)) {
+                match (ink(u, i + n * 2), ink(d, i + n * 2 + 1)) {
                     (Some(_), Some(_)) if self.t.mono() => self.put(cx, cy, "█", Ink::Fg, false),
                     (Some(u), Some(d)) => self.write(cx, cy, "▀", u, Some(d), false),
                     (Some(u), None) => self.put(cx, cy, "▀", u, false),

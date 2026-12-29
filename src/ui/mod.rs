@@ -21,6 +21,11 @@ use theme::{Ink, type_ink};
 
 pub const MIN_W: u16 = 80;
 pub const MIN_H: u16 = 24;
+/// A partir deste tamanho o menu fica no topo, em blocos; abaixo, no trilho.
+const MENU_W: u16 = 120;
+const MENU_H: u16 = 36;
+/// Moldura, ícone de 4 linhas e nome.
+const TILE_H: u16 = 7;
 
 pub fn draw(f: &mut Frame, app: &mut App) {
     let mut c = Canvas {
@@ -42,7 +47,14 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         }
     } else {
         header(&mut c, app);
-        body(&mut c, app, Rect::new(0, 1, a.width, a.height - 2));
+        app.menu = a.width >= MENU_W && a.height >= MENU_H;
+        let mut r = Rect::new(0, 1, a.width, a.height - 2);
+        let zoomed = app.zoom && app.sec.has_detail() && app.foc != Focus::Rail;
+        if app.menu && !zoomed {
+            menu(&mut c, app, Rect::new(0, 1, a.width, TILE_H));
+            r = Rect::new(0, 1 + TILE_H, a.width, r.height - TILE_H);
+        }
+        body(&mut c, app, r);
         footer(&mut c, app);
         overlay::draw(&mut c, app);
     }
@@ -85,16 +97,21 @@ fn body(c: &mut Canvas, app: &mut App, r: Rect) {
         }
         return;
     }
-    let rest = r.width - 22;
+    let side = if app.menu { 0 } else { 22 };
+    let rest = r.width - side;
     if !has_detail {
-        let [l, m, _] = cols([22, rest]);
-        rail(c, app, l);
+        let [l, m, _] = cols([side, rest]);
+        if !app.menu {
+            rail(c, app, l);
+        }
         main_column(c, app, m);
         return;
     }
     let share = if app.foc == Focus::Detail { 42 } else { 56 };
-    let [l, m, d] = cols([22, rest * share / 100]);
-    rail(c, app, l);
+    let [l, m, d] = cols([side, rest * share / 100]);
+    if !app.menu {
+        rail(c, app, l);
+    }
     main_column(c, app, m);
     detail::draw(c, app, d);
 }
@@ -146,6 +163,81 @@ fn short<'a>(fullname: &'a str, mtype: &str) -> &'a str {
         .unwrap_or(fullname)
 }
 
+/// Quantos itens a seção guarda; 0 não aparece.
+fn count(app: &App, s: Sec) -> usize {
+    match s {
+        Sec::Busca => app.modules.len(),
+        Sec::Favoritos => app.favs.len(),
+        Sec::Scripts => app.scripts.len(),
+        Sec::Hosts => app.ws_hosts().len(),
+        _ => 0,
+    }
+}
+
+/// Menu em blocos: um por seção, com ícone, número da tecla e contagem. Só o da
+/// seção aberta tem cor e movimento.
+fn menu(c: &mut Canvas, app: &App, r: Rect) {
+    let n = Sec::ALL.len() as u16;
+    for (i, s) in Sec::ALL.into_iter().enumerate() {
+        let k = i as u16;
+        let x = r.x + r.width * k / n;
+        let t = Rect::new(x, r.y, r.x + r.width * (k + 1) / n - x, r.height);
+        let cur = s == app.sec;
+        let ink = match s.group() {
+            _ if cur && app.foc == Focus::Rail => Ink::Acc,
+            "GERAL" => Ink::Acc,
+            "MÓDULOS" => Ink::Sec,
+            "EXECUÇÃO" => Ink::Hi,
+            _ => Ink::Ok,
+        };
+        if cur && app.foc == Focus::Rail {
+            c.pane(t, "", "", true, "");
+        } else {
+            c.frame(t, if cur { ink } else { Ink::Line });
+        }
+        let num = if cur { ink } else { Ink::Dim };
+        c.put(t.x + 1, t.y, &format!(" {} ", i + 1), num, cur);
+        if let q @ 1.. = count(app, s) {
+            c.right(t.right() - 1, t.y, &format!(" {q} "), num, false);
+        }
+        icon(c, t.x + (t.width - 10) / 2, t.y + 1, i, ink, cur, app.tick);
+        let pad = (t.width - 2 - width(s.label())) / 2;
+        let y = t.y + 5;
+        if cur {
+            let room = (t.width - 2 - pad) as usize;
+            let bar = format!("{:pad$}{:<room$}", "", s.label(), pad = pad as usize);
+            c.bar_label(t.x + 1, y, &bar, ink);
+        } else {
+            c.put(t.x + 1 + pad, y, s.label(), Ink::Dim, false);
+        }
+        c.hit(t, Hit::Section(i));
+    }
+}
+
+/// Ícone do menu. No da seção aberta, um brilho atravessa o desenho na diagonal.
+fn icon(c: &mut Canvas, x: u16, y: u16, i: usize, group: Ink, cur: bool, tick: usize) {
+    let t = c.t;
+    c.pixels(x, y, &art::MENU[i], |p, diag| {
+        let k = match p {
+            b'a' if cur && (tick % 40).abs_diff(diag) < 2 => t.mix(group, Ink::Fg, 0.7),
+            b'a' => group,
+            b'b' => t.mix(group, Ink::Pan, 0.5),
+            b'w' => Ink::Fg,
+            b's' => Ink::Ok,
+            b'y' => Ink::Hi,
+            b'r' => Ink::Bad,
+            // sem cor, o fundo viraria um bloco cheio
+            b'd' if !t.mono() => return Some(Ink::Bg),
+            _ => return None,
+        };
+        Some(if cur {
+            k
+        } else {
+            t.mix(t.mix(k, Ink::Dim, 0.6), Ink::Pan, 0.45)
+        })
+    });
+}
+
 fn rail(c: &mut Canvas, app: &App, r: Rect) {
     let on = app.foc == Focus::Rail;
     let i = c.pane(r, "msfscope", "", on, "");
@@ -169,15 +261,8 @@ fn rail(c: &mut Canvas, app: &App, r: Rect) {
         let num = if cur { Ink::Acc } else { Ink::Dim };
         c.put(i.x + 1, y, &(n + 1).to_string(), num, cur);
         c.put(i.x + 3, y, s.label(), k, cur);
-        let count = match s {
-            Sec::Busca => app.modules.len(),
-            Sec::Favoritos => app.favs.len(),
-            Sec::Scripts => app.scripts.len(),
-            Sec::Hosts => app.ws_hosts().len(),
-            _ => 0,
-        };
-        if count > 0 {
-            c.right(i.right(), y, &count.to_string(), Ink::Dim, false);
+        if let q @ 1.. = count(app, s) {
+            c.right(i.right(), y, &q.to_string(), Ink::Dim, false);
         }
         c.hit(line, Hit::Section(n));
         y += 1;
@@ -198,6 +283,7 @@ fn footer(c: &mut Canvas, app: &App) {
     c.fill(Rect::new(0, y, a.width, 1), Ink::Pan);
     let (mode, k) = match (app.edit, app.foc) {
         (Some(_), _) => ("ESCREVER", Ink::Hi),
+        (_, Focus::Rail) if app.menu => ("MENU", Ink::Acc),
         (_, Focus::Rail) => ("TRILHO", Ink::Acc),
         (_, Focus::Main) => ("LISTA", Ink::Acc),
         (_, Focus::Detail) => ("DETALHE", Ink::Sec),

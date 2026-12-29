@@ -210,6 +210,111 @@ pub const SELF_PC: Art = Art {
         ('g', (0xff, 0xd2, 0x7a)),
     ],
 };
+/// Ícones do menu, na ordem de `Sec::ALL`: 10 por 8 pixels (10x4 na tela). As letras
+/// são papéis do tema: `a` cor do grupo, `b` sombra, `w` texto, `d` fundo, `s` verde,
+/// `y` destaque, `r` vermelho.
+pub const MENU: [[&str; 8]; 9] = [
+    // Início: casa
+    [
+        "....aa....",
+        "...aaaa...",
+        "..aaaaaa..",
+        ".aaaaaaaa.",
+        "..wwwwww..",
+        "..wyywbw..",
+        "..wyywbw..",
+        "..wwwwbw..",
+    ],
+    // Busca: lupa
+    [
+        "..aaaa....",
+        ".a....a...",
+        "a..ww..a..",
+        "a.w....a..",
+        ".a....a...",
+        "..aaaab...",
+        ".......bb.",
+        "........bb",
+    ],
+    // Favoritos: estrela
+    [
+        "....aa....",
+        "...aaaa...",
+        "aaaaaaaaaa",
+        ".aawaaaaa.",
+        "..aaaaaa..",
+        "..aaaaaa..",
+        ".aaa..aaa.",
+        ".a......a.",
+    ],
+    // Alvos: mira
+    [
+        "....aa....",
+        "..aaaaaa..",
+        ".aa....aa.",
+        "aa..rr..aa",
+        "aa..rr..aa",
+        ".aa....aa.",
+        "..aaaaaa..",
+        "....aa....",
+    ],
+    // Usar: raio
+    [
+        ".....aaa..",
+        "....aaa...",
+        "...aaa....",
+        "..aaaaaa..",
+        ".....aaa..",
+        "....aaa...",
+        "...aa.....",
+        "..a.......",
+    ],
+    // Scripts: folha escrita
+    [
+        ".aaaaaa...",
+        ".awwwwaa..",
+        ".awbbwwa..",
+        ".awwwwwa..",
+        ".awbbbwa..",
+        ".awwwwwa..",
+        ".awbbwwa..",
+        ".aaaaaaa..",
+    ],
+    // Jobs: barras de andamento
+    [
+        "aaaaaaaaaa",
+        "assssssdda",
+        "aaaaaaaaaa",
+        "..........",
+        "aaaaaaaaaa",
+        "ayyyddddda",
+        "aaaaaaaaaa",
+        "..........",
+    ],
+    // Sessões: duas máquinas ligadas
+    [
+        "aaaaa.....",
+        "adsda.....",
+        "aaaaa.....",
+        "..b.......",
+        "..bbbbbb..",
+        ".....aaaaa",
+        ".....adsda",
+        ".....aaaaa",
+    ],
+    // Console: terminal
+    [
+        "aaaaaaaaaa",
+        "adddddddda",
+        "adsdddddda",
+        "addsddddda",
+        "adsddwwwda",
+        "adddddddda",
+        "aaaaaaaaaa",
+        "..........",
+    ],
+];
+
 /// Letras do logo: 6 linhas de pixels, `1` aceso.
 pub fn glyph(c: char) -> [&'static str; 6] {
     match c {
@@ -239,6 +344,14 @@ pub fn of_type(mtype: &str) -> &'static Art {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_icons_are_10_wide_and_known() {
+        for r in MENU.iter().flatten() {
+            assert_eq!(r.len(), 10, "{r}");
+            assert!(r.chars().all(|c| ".abwdsyr".contains(c)), "{r}");
+        }
+    }
 
     #[test]
     fn every_pixel_has_ink() {

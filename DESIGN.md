@@ -68,6 +68,11 @@ A cor de cada um vem de `theme::rank_ink`.
 - Mínimo 80x24. Abaixo disso, tela de "janela pequena".
 - Cabeçalho (1 linha: workspace, onde se está, hosts marcados) · corpo · rodapé
   (1 linha: modo e ações do momento).
+- A partir de 120x36 as seções ficam num menu no topo, um bloco por seção
+  (`ui::menu`): número da tecla, contagem, ícone de 10x4 células (`art::MENU`) e
+  nome. Só o bloco da seção aberta tem cor, com um brilho que atravessa o ícone;
+  a cor é a do grupo (`Acc`, `Sec`, `Hi`, `Ok`). O corpo usa a largura inteira.
+  Com `z`, o menu sai da tela. Em janela menor, as seções voltam para o trilho.
 - O corpo são três colunas: trilho, lista e detalhe. A partir de 100 colunas
   aparecem juntas, e a que tem foco fica mais larga. Abaixo disso, trilho e
   lista, ou lista e detalhe. `z` amplia a coluna em foco.
@@ -79,6 +84,7 @@ A cor de cada um vem de `theme::rank_ink`.
 ## Navegação
 
 - `→`/`Enter` entra, `←`/`Esc` volta pelo caminho feito, mesmo entre seções.
+- No menu do topo, `←` `→` trocam de seção e `↓`/`Enter` entram nela.
 - `App::actions()` diz o que dá para fazer agora e alimenta o rodapé e o menu do
   `Espaço`. Um teste garante que toda ação listada responde.
 
@@ -87,8 +93,8 @@ A cor de cada um vem de `theme::rank_ink`.
 ```
 GERAL      1 Início
 MÓDULOS    2 Busca     3 Favoritos
-EXECUÇÃO   4 Usar      5 Scripts    6 Jobs
-WORKSPACE  7 Hosts     8 Sessões    9 Console
+EXECUÇÃO   4 Alvos     5 Usar       6 Scripts   7 Jobs
+WORKSPACE  8 Sessões   9 Console
 ```
 
 - **Início:** mapa dos hosts do workspace, recentes e contagem do catálogo.

@@ -109,6 +109,7 @@ fn run() -> io::Result<()> {
             continue;
         }
         if !event::poll(Duration::from_millis(200))? {
+            app.tick = app.tick.wrapping_add(1);
             continue;
         }
         match event::read()? {

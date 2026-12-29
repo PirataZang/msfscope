@@ -3,42 +3,42 @@ source: src/ui/snapshots.rs
 expression: "render(120, 40, |a| keys(a, \"2\"))"
 ---
  ◆ default  Busca                                                                                             4 módulos
-╭─ msfscope ─────────╮╭────────────────────────────────────────────────────╮╭─ scanner/ssh/ssh_login ──────────────────╮
-│ GERAL              ││ / buscar (nome, CVE, porta, serviço...)            ││                                          │
-│  1 Início          │╰─ t filtros · ordem: relevância ────────────────────╯│    ▄▄██████▄▄       auxiliary            │
-│                    │╭─ Busca ─────────────────────────────────── 4 de 4 ─╮│  ▄████████████▄                          │
-│ MÓDULOS            ││▌  scanner/ssh/ssh_login           1999 normal    — ││ ▄██████████████▄   normal                │
-│▌ 2 Busca         4 ││   unix/ftp/vsftpd_234_backdoor    2011 excellent ✓ ││ ▀██████████████▀   1999                  │
-│  3 Favoritos       ││   …dows/smb/ms17_010_eternalblue  2017 average   ✓ ││  ▀████████████▀    CVE-1999-0502         │
-│                    ││   multi/gather/env                   — great     — ││    ▀▀██████▀▀                            │
-│ EXECUÇÃO           ││                                                    ││                                          │
-│  4 Alvos           ││                                                    ││ Info  Options  Targets  Refs  Nota       │
-│  5 Usar            ││                                                    ││ ━━━━  ───────  ───────  ────  ────       │
-│  6 Scripts         ││                                                    ││                                          │
-│  7 Jobs            ││                                                    ││ SSH Login Check Scanner                  │
-│                    ││                                                    ││ Varre, coleta ou testa sem               │
-│ WORKSPACE          ││                                                    ││ necessariamente explorar.                │
-│  8 Sessões         ││                                                    ││                                          │
-│  9 Console         ││                                                    ││ Rank        normal                       │
-│                    ││                                                    ││             Comum: funciona, mas depende │
-│                    ││                                                    ││             do alvo.                     │
-│                    ││                                                    ││ Check       não há teste prévio; só      │
-│                    ││                                                    ││             rodando para saber           │
-│                    ││                                                    ││ Disclosure  1999                         │
-│                    ││                                                    ││ Porta       22                           │
-│                    ││                                                    ││ CVE         CVE-1999-0502                │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││ Description (original)                   │
-│                    ││                                                    ││ This module will test ssh logins on a    │
-│                    ││                                                    ││ range of machines.                       │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-│                    ││                                                    ││                                          │
-╰────────────────────╯╰────────────────────────────────────────────────────╯╰──────────────────────────────────────────╯
+╭ 1 ────────╮╭ 2 ───── 4 ╮╭ 3 ─────────╮╭ 4 ────────╮╭ 5 ────────╮╭ 6 ─────────╮╭ 7 ────────╮╭ 8 ────────╮╭ 9 ─────────╮
+│   ▄██▄    ││ ▄▀▀▀▀▄    ││    ▄██▄    ││  ▄▄██▄▄   ││    ▄██▀   ││  ██████▄   ││███████▀▀█ ││█▀█▀█      ││ █▀▀▀▀▀▀▀▀█ │
+│ ▄██████▄  ││█ ▄▀▀  █   ││ ▀████████▀ ││▄█▀ ▄▄ ▀█▄ ││  ▄███▄▄   ││  ███████   ││▀▀▀▀▀▀▀▀▀▀ ││▀▀█▀▀      ││ █ ▀▄     █ │
+│  ██████   ││ ▀▄▄▄▄█    ││   ██████   ││▀█▄ ▀▀ ▄█▀ ││    ▄██▀   ││  ███████   ││████▀▀▀▀▀█ ││  ▀▀▀███▄▄ ││ █ ▀  ▀▀▀ █ │
+│  ██████   ││       ▀█▄ ││  █▀▀  ▀▀█  ││  ▀▀██▀▀   ││  ▄▀▀      ││  ███████   ││▀▀▀▀▀▀▀▀▀▀ ││     █▄█▄█ ││ ▀▀▀▀▀▀▀▀▀▀ │
+│  Início   ││   Busca   ││ Favoritos  ││   Alvos   ││   Usar    ││  Scripts   ││   Jobs    ││  Sessões  ││  Console   │
+╰───────────╯╰───────────╯╰────────────╯╰───────────╯╰───────────╯╰────────────╯╰───────────╯╰───────────╯╰────────────╯
+╭─────────────────────────────────────────────────────────────────╮╭─ scanner/ssh/ssh_login ───────────────────────────╮
+│ / buscar (nome, CVE, porta, serviço...)                         ││                                                   │
+╰─ t filtros · ordem: relevância ─────────────────────────────────╯│    ▄▄██████▄▄       auxiliary                     │
+╭─ Busca ──────────────────────────────────────────────── 4 de 4 ─╮│  ▄████████████▄                                   │
+│▌  scanner/ssh/ssh_login                        1999 normal    — ││ ▄██████████████▄   normal                         │
+│   unix/ftp/vsftpd_234_backdoor                 2011 excellent ✓ ││ ▀██████████████▀   1999                           │
+│   windows/smb/ms17_010_eternalblue             2017 average   ✓ ││  ▀████████████▀    CVE-1999-0502                  │
+│   multi/gather/env                                — great     — ││    ▀▀██████▀▀                                     │
+│                                                                 ││                                                   │
+│                                                                 ││ Info  Options  Targets  Refs  Nota                │
+│                                                                 ││ ━━━━  ───────  ───────  ────  ────                │
+│                                                                 ││                                                   │
+│                                                                 ││ SSH Login Check Scanner                           │
+│                                                                 ││ Varre, coleta ou testa sem necessariamente        │
+│                                                                 ││ explorar.                                         │
+│                                                                 ││                                                   │
+│                                                                 ││ Rank        normal                                │
+│                                                                 ││             Comum: funciona, mas depende do alvo. │
+│                                                                 ││ Check       não há teste prévio; só rodando para  │
+│                                                                 ││             saber                                 │
+│                                                                 ││ Disclosure  1999                                  │
+│                                                                 ││ Porta       22                                    │
+│                                                                 ││ CVE         CVE-1999-0502                         │
+│                                                                 ││                                                   │
+│                                                                 ││ Description (original)                            │
+│                                                                 ││ This module will test ssh logins on a range of    │
+│                                                                 ││ machines.                                         │
+│                                                                 ││                                                   │
+│                                                                 ││                                                   │
+│                                                                 ││                                                   │
+╰─────────────────────────────────────────────────────────────────╯╰───────────────────────────────────────────────────╯
  LISTA  Enter detalhe  Esc voltar  / buscar  f favoritar  t filtros  x limpar  o ordenar          Espaço ações  ? ajuda
