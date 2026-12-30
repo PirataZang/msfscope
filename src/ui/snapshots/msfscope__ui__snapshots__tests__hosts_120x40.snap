@@ -27,8 +27,8 @@ expression: "render(120, 40, |a| { keys(a, \"4n10.0.0.5 srv Windows 10\\nm\"); }
 │                                                                 ││                                                   │
 │                                                                 ││ Marque com m (ou Enter) para somar este alvo ao   │
 │                                                                 ││ RHOSTS da tela Usar.                              │
-│                                                                 ││ Com o módulo pronto, Shift+R abre o msfconsole e  │
-│                                                                 ││ já roda.                                          │
+│                                                                 ││ Com o módulo pronto, Shift+R roda no console do   │
+│                                                                 ││ daemon.                                           │
 │                                                                 ││                                                   │
 │                                                                 ││                                                   │
 │                                                                 ││                                                   │

@@ -406,7 +406,7 @@ fn host(c: &mut Canvas, app: &mut App, r: Rect) {
         Ink::Dim,
     );
     l.para(
-        "Com o módulo pronto, Shift+R abre o msfconsole e já roda.",
+        "Com o módulo pronto, Shift+R roda no console do daemon.",
         Ink::Dim,
     );
     flow(c, app, i, &l.v);

@@ -13,11 +13,11 @@ expression: "render(80, 24, |a| keys(a, \"9\"))"
 │                  ││                     ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                     │
 │ EXECUÇÃO         ││                                                          │
 │  4 Alvos         ││                                                          │
-│  5 Usar          ││ O console completo do Metasploit, com tudo que o         │
-│  6 Scripts       ││ msfconsole faz.                                          │
+│  5 Usar          ││ O console completo do Metasploit, na mesma instância     │
+│  6 Scripts       ││ viva do msfrpcd.                                         │
 │  7 Jobs          ││                                                          │
-│                  ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
-│ WORKSPACE        ││ abre já com use, set e run prontos.                      │
+│                  ││ Enter abre o console do daemon. Ctrl+] destaca e volta.  │
+│ WORKSPACE        ││ Na tela Usar, Shift+R já manda use/set/run pra cá.       │
 │  8 Sessões       ││                                                          │
 │▌ 9 Console       ││                                                          │
 │                  ││                                                          │
@@ -25,4 +25,4 @@ expression: "render(80, 24, |a| keys(a, \"9\"))"
 │                  ││                                                          │
 │                  ││                                                          │
 ╰──────────────────╯╰──────────────────────────────────────────────────────────╯
- LISTA  Enter abrir o msfconsole  Esc voltar  w workspace Espaço ações  ? ajuda
+ LISTA  Enter abrir o console do daemon  Esc voltar       Espaço ações  ? ajuda

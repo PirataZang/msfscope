@@ -417,37 +417,84 @@ pub fn hosts(c: &mut Canvas, app: &mut App, r: Rect) {
 }
 
 /// Jobs, Sessões e Console: dizem o que farão e por que ainda não fazem.
-pub fn engine(c: &mut Canvas, app: &App, r: Rect) {
-    let on = app.foc == Focus::Main;
-    let hint = if app.sec == Sec::Console {
-        "Enter abre"
+pub fn engine(c: &mut Canvas, app: &mut App, r: Rect) {
+    if app.sec == Sec::Console {
+        console_tela(c, app, r);
     } else {
-        "no msfconsole"
+        live_list(c, app, r);
+    }
+}
+
+/// Sessões e Jobs: listas vivas vindas do msfrpcd.
+fn live_list(c: &mut Canvas, app: &mut App, r: Rect) {
+    let sessions = app.sec == Sec::Sessoes;
+    let on = app.foc == Focus::Main;
+    let len = app.rows_len();
+    let hint = if app.client.is_none() {
+        if app.rpc_err.is_some() {
+            "sem conexão".to_string()
+        } else {
+            "conectando…".to_string()
+        }
+    } else {
+        format!("{len}")
     };
-    let i = c.pane(r, app.sec.label(), hint, on, "");
-    let what = match app.sec {
-        Sec::Jobs => "Os módulos que você dispara ficam rodando em segundo plano, como jobs.",
-        Sec::Sessoes => "As sessões abertas (meterpreter, shell) ficam no msfconsole.",
-        _ => "O console completo do Metasploit, com tudo que o msfconsole faz.",
+    let foot = if sessions {
+        "Enter entra · d encerra · r atualiza"
+    } else {
+        "d encerra · r atualiza"
     };
+    let i = c.pane(r, app.sec.label(), &hint, on, foot);
+
+    if app.client.is_none() {
+        let msg = match &app.rpc_err {
+            Some(e) => format!("Não consegui falar com o msfrpcd: {e}\n\nr tenta de novo."),
+            None => "Subindo/conectando ao msfrpcd… a primeira vez demora.".to_string(),
+        };
+        empty(c, i, &art::POST, &msg);
+        return;
+    }
+    if len == 0 {
+        let msg = if sessions {
+            "Nenhuma sessão aberta. Abra um handler/exploit em Usar (Shift+R); a sessão cai aqui."
+        } else {
+            "Nenhum job rodando. Dispare um módulo em segundo plano pela tela Usar (Shift+R)."
+        };
+        empty(c, i, &art::POST, msg);
+        return;
+    }
+
+    let off = scroll(c, app, i, len);
+    let h = i.height as usize;
+    let w = i.width.saturating_sub(2) as usize;
+    for n in off..(off + h).min(len) {
+        let (l, _) = line(c, app, i, n, off);
+        let text = if sessions {
+            let s = &app.sessions[n];
+            let peer = if s.peer.is_empty() { "-" } else { &s.peer };
+            format!("{:>3}  {:<12}  {:<21}  {}", s.id, s.kind, peer, s.info)
+        } else {
+            let j = &app.jobs_live[n];
+            format!("{:>3}  {}", j.id, j.name)
+        };
+        c.put(l.x + 1, l.y, &truncate(&text, w), Ink::Fg, false);
+    }
+}
+
+/// Console: tela de abertura (Enter abre o console do daemon).
+fn console_tela(c: &mut Canvas, app: &App, r: Rect) {
+    let on = app.foc == Focus::Main;
+    let i = c.pane(r, app.sec.label(), "Enter abre", on, "");
     let w = i.width.min(60);
     let mut y = i.y + i.height.saturating_sub(16) / 3;
-    if app.sec != Sec::Console || app.menu || i.height < 30 {
+    if app.menu || i.height < 30 {
         c.art(i.x + (i.width - 16) / 2, y, &art::POST);
         y += 8;
     }
     let x = i.x + (i.width - w) / 2;
-    let now = match app.sec {
-        Sec::Jobs => {
-            "Eles vivem no msfconsole. Lá, jobs lista e jobs -k <id> encerra. Dispare um módulo com Shift+R na tela Usar."
-        }
-        Sec::Sessoes => {
-            "Lá, sessions lista e sessions -i <id> entra numa. Um exploit que abre sessão aparece depois do Shift+R na Usar."
-        }
-        _ => {
-            "Enter abre o msfconsole agora. Na tela Usar, Shift+R abre já com use, set e run prontos."
-        }
-    };
+    let what = "O console completo do Metasploit, na mesma instância viva do msfrpcd.";
+    let now =
+        "Enter abre o console do daemon. Ctrl+] destaca e volta. Na tela Usar, Shift+R já manda use/set/run pra cá.";
     for (text, k) in [(what, Ink::Fg), (now, Ink::Dim)] {
         for l in wrap(text, w as usize) {
             if y < i.bottom() {

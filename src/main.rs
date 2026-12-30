@@ -2,14 +2,19 @@
 
 use std::io::{self, IsTerminal, Write};
 use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use msfscope::app::App;
+use msfscope::msf::rpc;
 use msfscope::{ui, util};
 use ratatui::crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, MouseButton, MouseEventKind,
+    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyModifiers, MouseButton,
+    MouseEventKind,
 };
 use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{disable_raw_mode, enable_raw_mode};
 
 const HELP: &str = "msfscope — TUI para buscar, explicar e preparar módulos do Metasploit
 
@@ -88,10 +93,18 @@ fn run() -> io::Result<()> {
     let _ = execute!(io::stdout(), EnableMouseCapture);
 
     let res = loop {
+        app.tick_rpc();
         if let Some(cmds) = app.launch.take() {
-            // sai da TUI, entrega o terminal ao msfconsole e volta quando ele fecha
-            if let Err(e) = run_console(&cmds) {
-                app.say(format!("msfconsole: {e}"));
+            // sai da TUI, entrega o terminal ao console do daemon e volta ao destacar
+            match ensure_client(&mut app) {
+                Ok(client) => {
+                    // só uma sessão interativa deve virar background ao destacar
+                    let bg = cmds.len() == 1 && cmds[0].starts_with("sessions -i");
+                    if let Err(e) = run_rpc_console(&client, &cmds, bg) {
+                        app.say(format!("console RPC: {e}"));
+                    }
+                }
+                Err(e) => app.say(format!("msfrpcd: {e}")),
             }
             term = ratatui::init();
             let _ = execute!(io::stdout(), EnableMouseCapture);
@@ -183,26 +196,105 @@ fn copy(text: &str) -> bool {
     false
 }
 
-/// Suspende a TUI e abre um msfconsole de verdade. Com comandos, passa um `.rc` com
-/// `use/set/run`; sem comandos, abre o console pelado. Volta à TUI quando o usuário sai.
-fn run_console(cmds: &[String]) -> io::Result<()> {
-    restore()?;
-    let mut cmd = Command::new("msfconsole");
-    cmd.arg("-q");
-    let rc = if cmds.is_empty() {
-        None
-    } else {
-        let mut p = std::env::temp_dir();
-        p.push(format!("msfscope-{}.rc", std::process::id()));
-        std::fs::write(&p, cmds.join("\n") + "\n")?;
-        cmd.arg("-r").arg(&p);
-        Some(p)
-    };
-    let status = cmd.status();
-    if let Some(p) = rc {
-        let _ = std::fs::remove_file(p);
+/// Garante um cliente do msfrpcd. Se ainda não há, restaura o terminal, avisa e conecta
+/// (pode subir o daemon). Bloqueia de propósito: já estamos saindo da TUI pro console.
+fn ensure_client(app: &mut App) -> io::Result<Arc<rpc::Client>> {
+    if let Some(c) = app.client.clone() {
+        return Ok(c);
     }
-    status.map(|_| ())
+    restore()?;
+    println!("Conectando ao msfrpcd (pode subir o daemon, aguarde)…");
+    let _ = io::stdout().flush();
+    let c = Arc::new(rpc::Client::connect_or_start()?);
+    app.client = Some(Arc::clone(&c));
+    Ok(c)
+}
+
+/// Suspende a TUI e abre um console do daemon (a mesma instância viva do framework).
+/// Escreve os comandos iniciais, faz a ponte terminal↔console e volta à TUI quando o
+/// usuário destaca com Ctrl+]. `detach_bg` manda `background` antes de sair (sessões).
+///
+/// ponytail: o poll de `console.read` é fixo em 120ms; vira knob se a saída picotar.
+fn run_rpc_console(client: &Arc<rpc::Client>, cmds: &[String], detach_bg: bool) -> io::Result<()> {
+    restore()?;
+    let id = client.console_create()?;
+    if !cmds.is_empty() {
+        client.console_write(&id, &(cmds.join("\n") + "\n"))?;
+    }
+    print!("\r\n[msfscope] console do msfrpcd — Ctrl+] destaca e volta à interface\r\n\r\n");
+    let _ = io::stdout().flush();
+
+    // Thread de saída: lê o console e imprime. Em modo raw, `\n` precisa de `\r\n`.
+    let stop = Arc::new(AtomicBool::new(false));
+    let reader = {
+        let client = Arc::clone(client);
+        let stop = Arc::clone(&stop);
+        let id = id.clone();
+        std::thread::spawn(move || {
+            let mut out = io::stdout();
+            let mut last_prompt = String::new();
+            while !stop.load(Ordering::Relaxed) {
+                match client.console_read(&id) {
+                    Ok((data, prompt, busy)) => {
+                        if !data.is_empty() {
+                            let _ = out.write_all(data.replace('\n', "\r\n").as_bytes());
+                            let _ = out.flush();
+                            last_prompt.clear(); // saída nova: deixa reimprimir o prompt
+                        } else if !busy && !prompt.is_empty() && prompt != last_prompt {
+                            let _ = out.write_all(prompt.as_bytes());
+                            let _ = out.flush();
+                            last_prompt = prompt;
+                        }
+                    }
+                    Err(_) => break,
+                }
+                std::thread::sleep(Duration::from_millis(120));
+            }
+        })
+    };
+
+    enable_raw_mode()?;
+    loop {
+        if event::poll(Duration::from_millis(100))?
+            && let Event::Key(k) = event::read()?
+        {
+            if k.modifiers.contains(KeyModifiers::CONTROL) && k.code == KeyCode::Char(']') {
+                break;
+            }
+            if let Some(bytes) = key_to_bytes(&k) {
+                let _ = client.console_write(&id, &bytes);
+            }
+        }
+    }
+    disable_raw_mode()?;
+    stop.store(true, Ordering::Relaxed);
+    let _ = reader.join();
+
+    if detach_bg {
+        let _ = client.console_write(&id, "background\n");
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let _ = client.console_destroy(&id);
+    Ok(())
+}
+
+/// Traduz uma tecla em bytes pro console. Cobre o uso comum (digitar, Enter, Ctrl+C,
+/// Backspace, Tab, Esc); setas/histórico ficam de fora (o console RPC não dá completion).
+fn key_to_bytes(k: &event::KeyEvent) -> Option<String> {
+    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+    match k.code {
+        KeyCode::Char(c) if ctrl => {
+            // Ctrl+letra vira o byte de controle correspondente (Ctrl+C = 0x03).
+            let b = (c.to_ascii_uppercase() as u8).wrapping_sub(b'@');
+            Some((b as char).to_string())
+        }
+        KeyCode::Char(c) => Some(c.to_string()),
+        KeyCode::Enter => Some("\n".into()),
+        KeyCode::Backspace => Some("\x7f".into()),
+        KeyCode::Tab => Some("\t".into()),
+        KeyCode::Esc => Some("\x1b".into()),
+        _ => None,
+    }
 }
 
 fn restore() -> io::Result<()> {
