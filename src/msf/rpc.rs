@@ -267,17 +267,23 @@ fn load_or_make_creds() -> io::Result<(String, String)> {
 
 fn random_pass() -> String {
     // 18 bytes de /dev/urandom em base64; sem dep de random.
-    let bytes = std::fs::read("/dev/urandom")
-        .ok()
-        .map(|b| b[..18.min(b.len())].to_vec())
-        .filter(|b| b.len() == 18)
-        .unwrap_or_else(|| {
+    // ATENÇÃO: /dev/urandom é infinito — ler só os 18 bytes com read_exact,
+    // nunca `fs::read` (que leria sem fim e estouraria a memória).
+    let mut buf = [0u8; 18];
+    let bytes = std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut buf).map(|()| buf))
+        .unwrap_or_else(|_| {
             // fallback: tempo atual, bom o bastante pra um daemon local efêmero.
             let n = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_nanos())
                 .unwrap_or(0);
-            n.to_le_bytes().repeat(2)[..18].to_vec()
+            let mut b = [0u8; 18];
+            let t = n.to_le_bytes();
+            for (i, slot) in b.iter_mut().enumerate() {
+                *slot = t[i % t.len()];
+            }
+            b
         });
     crate::util::base64(&bytes).replace(['+', '/', '='], "A")
 }
@@ -383,6 +389,15 @@ mod tests {
             Value::Binary(b"TEMPabc".to_vec()),
         )]);
         assert_eq!(get_str(&v, "token"), "TEMPabc");
+    }
+
+    #[test]
+    fn random_pass_is_bounded() {
+        // Regressão: ler /dev/urandom com read_exact (18 bytes), nunca fs::read (infinito).
+        // Se voltar a ler sem limite, este teste trava/estoura em vez de retornar.
+        let p = random_pass();
+        assert_eq!(p.len(), 24); // base64 de 18 bytes
+        assert!(!p.contains('+') && !p.contains('/') && !p.contains('='));
     }
 
     #[test]
