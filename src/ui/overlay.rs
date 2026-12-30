@@ -8,7 +8,7 @@ use super::{input_at, type_ink};
 use crate::app::{App, Dest, Edit, FILTERS, Hit, Overlay};
 use crate::util::{truncate, truncate_left};
 
-const HELP: [(&str, &str); 21] = [
+const HELP: [(&str, &str); 22] = [
     ("→ Enter", "entra na próxima coluna"),
     ("← Esc", "volta por onde veio"),
     ("↑ ↓ j k", "move ou rola"),
@@ -26,6 +26,7 @@ const HELP: [(&str, &str); 21] = [
         "Shift+R",
         "roda no console: módulo (Usar) ou script (Scripts)",
     ),
+    ("v", "gera o payload no venomscope (Usar, com payload escolhido)"),
     ("y", "copia os comandos"),
     ("s", "nomeia e guarda os comandos num script"),
     ("m a", "marca o alvo, marca todos"),

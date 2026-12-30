@@ -85,8 +85,8 @@ A cor de cada um vem de `theme::rank_ink`.
 ```
 GERAL      1 Início
 MÓDULOS    2 Busca     3 Favoritos
-EXECUÇÃO   4 Alvos     5 Usar       6 Scripts   7 Venom
-WORKSPACE  8 Console
+EXECUÇÃO   4 Alvos     5 Usar       6 Scripts
+WORKSPACE  7 Console
 ```
 
 - **Início:** mapa dos hosts do workspace, recentes e contagem do catálogo.
@@ -97,9 +97,6 @@ WORKSPACE  8 Console
   vêm de um conjunto comum por tipo de módulo, e a tela diz isso; confira com
   `show options` no console. `Shift+R` abre o msfconsole já rodando.
 - **Scripts:** arquivos `.rc` em `Documentos/msfscope/scripts`.
-- **Venom:** formulário do `msfvenom` (payload, LHOST, LPORT, formato, encoder,
-  saída). Monta o argv em `msf::venom` (puro, testado); `y` copia a linha e
-  `Shift+R` roda o `msfvenom` sem shell (argv direto, sem aspas pra errar).
 - **Hosts:** cadastrados à mão, por workspace. Marcar preenche o `RHOSTS`.
 - **Console:** abre o `msfconsole` com `Enter`. É lá que ficam jobs, sessões e a
   pós-exploração (`jobs`, `sessions -i <id>`).
@@ -109,8 +106,11 @@ WORKSPACE  8 Console
 - Descrições de módulo só existem em inglês: mostradas no original, com a
   camada de explicação em português por cima.
 - ~metade dos módulos não tem data de disclosure: aparecem com `—`.
-- Fora desta versão: dados do banco do Metasploit (hosts, services, vulns,
-  creds); os Alvos ainda são cadastrados à mão.
+- Gerar payloads com o msfvenom fica a cargo do venomscope: na tela Usar, `v`
+  entrega o payload escolhido e o LHOST/LPORT para o `venomscope --payload ...
+  --set K=V`, que abre direto na tela Gerar. msfscope não monta a linha do
+  msfvenom por conta própria.
+- Fora desta versão: dados do banco do Metasploit (services, vulns, creds).
 
 ## Regra de dependência (herdada do nscope)
 

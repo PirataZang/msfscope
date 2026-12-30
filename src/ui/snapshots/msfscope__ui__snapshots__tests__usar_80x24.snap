@@ -15,10 +15,10 @@ expression: "render(80, 24, |a| a.use_module(EB))"
 │  4 Alvos         ││ LHOST      obrigatório                                 ! │
 │▌ 5 Usar          ││ LPORT      4444                                        ✓ │
 │  6 Scripts       ││                                                          │
-│  7 Venom         ││                                                          │
 │                  ││                                                          │
-│ WORKSPACE        ││  falta RHOSTS, LHOST                                     │
-│  8 Console       │╰─ conjunto comum; a lista exata vem com o motor ──────────╯
+│ WORKSPACE        ││                                                          │
+│  7 Console       ││  falta RHOSTS, LHOST                                     │
+│                  │╰─ conjunto comum; a lista exata vem com o motor ──────────╯
 │                  │╭─ Comandos ───────────────────────────────────── y copia ─╮
 │                  ││ use exploit/windows/smb/ms17_010_eternalblue; set RPORT  │
 │                  ││ 445; set LPORT 4444; run                                 │

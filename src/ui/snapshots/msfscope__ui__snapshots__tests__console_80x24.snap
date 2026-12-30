@@ -1,6 +1,6 @@
 ---
 source: src/ui/snapshots.rs
-expression: "render(80, 24, |a| keys(a, \"8\"))"
+expression: "render(80, 24, |a| keys(a, \"7\"))"
 ---
  ◆ default  Console                                                   4 módulos
 ╭─ msfscope ───────╮╭─ Console ─────────────────────────────────── Enter abre ─╮
@@ -15,10 +15,10 @@ expression: "render(80, 24, |a| keys(a, \"8\"))"
 │  4 Alvos         ││                                                          │
 │  5 Usar          ││ O console completo do Metasploit, com tudo que o         │
 │  6 Scripts       ││ msfconsole faz.                                          │
-│  7 Venom         ││                                                          │
-│                  ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
-│ WORKSPACE        ││ abre já com use, set e run prontos.                      │
-│▌ 8 Console       ││                                                          │
+│                  ││                                                          │
+│ WORKSPACE        ││ Enter abre o msfconsole agora. Na tela Usar, Shift+R     │
+│▌ 7 Console       ││ abre já com use, set e run prontos.                      │
+│                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │

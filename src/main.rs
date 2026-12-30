@@ -97,9 +97,12 @@ fn run() -> io::Result<()> {
             let _ = execute!(io::stdout(), EnableMouseCapture);
             continue;
         }
-        if let Some(args) = app.venom_run.take() {
-            if let Err(e) = run_venom(&args) {
-                app.say(format!("msfvenom: {e}"));
+        if let Some(argv) = app.launch_venomscope.take() {
+            // entrega o terminal ao venomscope com o payload já montado
+            if let Err(e) = run_venomscope(&argv) {
+                app.say(format!(
+                    "venomscope: {e} (instale com: cargo install --path ../venomscope)"
+                ));
             }
             term = ratatui::init();
             let _ = execute!(io::stdout(), EnableMouseCapture);
@@ -213,22 +216,9 @@ fn run_console(cmds: &[String]) -> io::Result<()> {
     status.map(|_| ())
 }
 
-/// Suspende a TUI e roda o `msfvenom` com o argv montado (sem shell, sem aspas pra
-/// errar). Mostra a saída, espera Enter e volta à TUI.
-fn run_venom(args: &[String]) -> io::Result<()> {
+fn run_venomscope(argv: &[String]) -> io::Result<()> {
     restore()?;
-    println!("$ msfvenom {}\n", args.join(" "));
-    let status = Command::new("msfvenom").args(args).status();
-    match status {
-        Ok(s) if !s.success() => println!("\nmsfvenom saiu com {s}."),
-        Ok(_) => {}
-        Err(e) => println!("\nnão consegui rodar msfvenom: {e}"),
-    }
-    print!("\n[Enter para voltar ao msfscope] ");
-    let _ = io::stdout().flush();
-    let mut line = String::new();
-    let _ = io::stdin().read_line(&mut line);
-    Ok(())
+    Command::new("venomscope").args(argv).status().map(|_| ())
 }
 
 fn restore() -> io::Result<()> {

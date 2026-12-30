@@ -13,7 +13,6 @@ use ratatui::layout::Rect;
 use crate::msf::catalog::{self, Module};
 use crate::msf::favorites;
 use crate::msf::options::{self, OptField, OptRow};
-use crate::msf::venom::Venom;
 use crate::msf::search::{self, Filters};
 use crate::store::{self, Store};
 use crate::ui::theme::{THEMES, Theme};
@@ -26,20 +25,18 @@ pub enum Sec {
     Favoritos,
     Usar,
     Scripts,
-    Venom,
     Hosts,
     Console,
 }
 
 impl Sec {
-    pub const ALL: [Sec; 8] = [
+    pub const ALL: [Sec; 7] = [
         Sec::Inicio,
         Sec::Busca,
         Sec::Favoritos,
         Sec::Hosts,
         Sec::Usar,
         Sec::Scripts,
-        Sec::Venom,
         Sec::Console,
     ];
 
@@ -54,7 +51,6 @@ impl Sec {
             Sec::Favoritos => "Favoritos",
             Sec::Usar => "Usar",
             Sec::Scripts => "Scripts",
-            Sec::Venom => "Venom",
             Sec::Hosts => "Alvos",
             Sec::Console => "Console",
         }
@@ -63,7 +59,7 @@ impl Sec {
         match self {
             Sec::Inicio => "GERAL",
             Sec::Busca | Sec::Favoritos => "MÓDULOS",
-            Sec::Hosts | Sec::Usar | Sec::Scripts | Sec::Venom => "EXECUÇÃO",
+            Sec::Hosts | Sec::Usar | Sec::Scripts => "EXECUÇÃO",
             Sec::Console => "WORKSPACE",
         }
     }
@@ -76,7 +72,7 @@ impl Sec {
     }
     /// Seções com terceira coluna.
     pub fn has_detail(self) -> bool {
-        !self.needs_engine() && self != Sec::Inicio && self != Sec::Venom
+        !self.needs_engine() && self != Sec::Inicio
     }
 }
 
@@ -198,8 +194,8 @@ pub struct App {
     pub order: usize,
 
     /// Linha escolhida e rolagem da lista, por seção.
-    pub sel: [usize; 8],
-    pub off: [usize; 8],
+    pub sel: [usize; 7],
+    pub off: [usize; 7],
     pub info_tab: usize,
     pub usar_tab: usize,
     pub detail_scroll: usize,
@@ -235,10 +231,8 @@ pub struct App {
     /// Comandos a rodar no msfconsole; o loop principal suspende a TUI e abre o console.
     /// `Some(vazio)` abre o console pelado.
     pub launch: Option<Vec<String>>,
-    /// Builder do msfvenom (seção Venom).
-    pub venom: Venom,
-    /// argv do `msfvenom` a rodar; o loop suspende a TUI, executa e espera.
-    pub venom_run: Option<Vec<String>>,
+    /// Payload + opções a passar pro venomscope; o loop suspende a TUI e o abre.
+    pub launch_venomscope: Option<Vec<String>>,
     pub hits: Vec<(Rect, Hit)>,
     pub should_quit: bool,
     vis: RefCell<Option<(VisKey, Rc<Vec<usize>>)>>,
@@ -810,6 +804,28 @@ impl App {
         self.launch = Some(cmds);
     }
 
+    /// Manda o payload escolhido (+ LHOST/LPORT) pro venomscope gerar o arquivo.
+    fn launch_venom(&mut self) {
+        let payload = self
+            .current_payload()
+            .filter(|p| !p.trim().is_empty())
+            .map(str::to_string);
+        let Some(payload) = payload else {
+            self.say("Escolha um PAYLOAD antes de gerar no venomscope");
+            return;
+        };
+        let mut argv = vec!["--payload".into(), payload];
+        for name in ["LHOST", "LPORT"] {
+            if let Some(f) = self.fields().find(|f| f.name == name)
+                && !f.value.trim().is_empty()
+            {
+                argv.push("--set".into());
+                argv.push(format!("{name}={}", f.value.trim()));
+            }
+        }
+        self.launch_venomscope = Some(argv);
+    }
+
     // ---- scripts ----
 
     /// Nome sugerido no modal: o fim do nome do módulo + `.rc`.
@@ -881,7 +897,6 @@ impl App {
             Sec::Busca | Sec::Favoritos => self.visible().len(),
             Sec::Usar => self.fields().count(),
             Sec::Scripts => self.scripts.len(),
-            Sec::Venom => self.venom.fields.len(),
             Sec::Hosts => self.ws_hosts().len(),
             _ => 0,
         }
@@ -961,15 +976,6 @@ impl App {
                 }
             }
             (_, Sec::Console) => self.launch = Some(Vec::new()),
-            (Focus::Main, Sec::Venom) => {
-                let n = self.sel[Sec::Venom.index()];
-                match self.venom.fields.get(n) {
-                    Some(f) if !f.choices.is_empty() => self.cycle_venom(1),
-                    Some(_) => self.start_edit(Edit::Field),
-                    None => {}
-                }
-            }
-            (Focus::Detail, Sec::Venom) => self.copy(),
             (Focus::Main, Sec::Hosts) if self.rows_len() == 0 => self.start_edit(Edit::NewHost),
             (Focus::Main, Sec::Scripts) if self.rows_len() == 0 => self.start_edit(Edit::NewScript),
             (Focus::Main, _) => {
@@ -1031,38 +1037,10 @@ impl App {
     }
 
     fn copy(&mut self) {
-        if self.sec == Sec::Venom {
-            self.clip = Some(self.venom.command_line() + "\n");
-            return;
-        }
         let c = self.commands();
         if !c.is_empty() {
             self.clip = Some(c.join("\n") + "\n");
         }
-    }
-
-    /// Cicla o valor de um campo de escolha (FORMAT) do Venom.
-    fn cycle_venom(&mut self, d: isize) {
-        let n = self.sel[Sec::Venom.index()];
-        if let Some(f) = self.venom.fields.get_mut(n)
-            && !f.choices.is_empty()
-        {
-            let cur = f.choices.iter().position(|c| *c == f.value).unwrap_or(0);
-            let len = f.choices.len();
-            let next = (cur as isize + d).rem_euclid(len as isize) as usize;
-            f.value = f.choices[next].to_string();
-        }
-    }
-
-    /// Shift+R no Venom: valida e manda o loop rodar o `msfvenom`.
-    fn launch_venom(&mut self) {
-        if let Some(miss) = self.venom.missing() {
-            let at = self.venom.fields.iter().position(|f| f.name == miss);
-            self.sel[Sec::Venom.index()] = at.unwrap_or(0);
-            self.say(format!("Falta preencher {miss}"));
-            return;
-        }
-        self.venom_run = Some(self.venom.args());
     }
 
     fn copy_script(&mut self) {
@@ -1134,6 +1112,9 @@ impl App {
                     add("c", ch('c'), "check");
                     add("y", ch('y'), "copiar");
                     add("s", ch('s'), "pôr no script");
+                    if self.current_payload().is_some_and(|p| !p.trim().is_empty()) {
+                        add("v", ch('v'), "gerar no venomscope");
+                    }
                     add("m", ch('m'), "alvos");
                     if main && self.current_field().is_some() {
                         add("p", ch('p'), "setg");
@@ -1287,10 +1268,6 @@ impl App {
     fn edit_buf(&mut self) -> Option<&mut String> {
         match self.edit? {
             Edit::Query => Some(&mut self.query),
-            Edit::Field if self.sec == Sec::Venom => {
-                let n = self.sel[Sec::Venom.index()];
-                self.venom.fields.get_mut(n).map(|f| &mut f.value)
-            }
             Edit::Field => self.current_field_mut().map(|f| &mut f.value),
             _ => Some(&mut self.input),
         }
@@ -1308,10 +1285,6 @@ impl App {
         let text = std::mem::take(&mut self.input);
         match self.edit.take() {
             Some(Edit::Palette) => self.go_dest(),
-            Some(Edit::Field) if self.sec == Sec::Venom => {
-                let i = Sec::Venom.index();
-                self.sel[i] = clamp_move(self.sel[i], 1, self.venom.fields.len());
-            }
             Some(Edit::Field) => {
                 self.sel[Sec::Usar.index()] =
                     clamp_move(self.sel[Sec::Usar.index()], 1, self.fields().count());
@@ -1467,15 +1440,6 @@ impl App {
         let usar = inside && self.sec == Sec::Usar && self.chosen.is_some();
         let hosts = inside && self.sec == Sec::Hosts;
         let scripts = inside && self.sec == Sec::Scripts;
-        let venom = inside && self.sec == Sec::Venom;
-        // Campo do Venom com escolhas (FORMAT): ←→ cicla, em vez de voltar/entrar.
-        let venom_choice = venom
-            && self.foc == Focus::Main
-            && self
-                .venom
-                .fields
-                .get(self.sel[Sec::Venom.index()])
-                .is_some_and(|f| !f.choices.is_empty());
         let tabs = self.foc == Focus::Detail && (self.sec.is_list() || self.sec == Sec::Usar);
         let i = self.sec_index();
         // no menu do topo as seções ficam lado a lado e o conteúdo, embaixo
@@ -1493,8 +1457,6 @@ impl App {
             Home | Char('g') => self.move_by(-1_000_000),
             End | Char('G') => self.move_by(1_000_000),
             Enter => self.enter(),
-            Left | Char('h') if venom_choice => self.cycle_venom(-1),
-            Right | Char('l') if venom_choice => self.cycle_venom(1),
             Esc | Left | Char('h') => self.back(),
             Right | Char('l') => match self.foc {
                 Focus::Rail => self.enter(),
@@ -1550,12 +1512,7 @@ impl App {
             }
             Char('r' | 'R') if usar => self.launch_console(true),
             Char('c') if usar => self.launch_console(false),
-
-            Char('y') if venom => self.copy(),
-            Char('e') if venom && self.foc == Focus::Main && !venom_choice => {
-                self.start_edit(Edit::Field)
-            }
-            Char('r' | 'R') if venom => self.launch_venom(),
+            Char('v') if usar => self.launch_venom(),
 
             Char('n') if scripts => self.start_edit(Edit::NewScript),
             Char('r' | 'R') if scripts => self.launch_script(),
@@ -1797,6 +1754,24 @@ mod tests {
     }
 
     #[test]
+    fn g_hands_payload_to_venomscope() {
+        let mut a = app();
+        a.use_module(EB);
+        keys(&mut a, "v"); // sem payload escolhido: não abre
+        assert!(a.launch_venomscope.is_none());
+        a.set_field("PAYLOAD", "windows/x64/meterpreter/reverse_tcp");
+        a.set_field("LHOST", "10.0.0.1");
+        keys(&mut a, "v");
+        let argv = a.launch_venomscope.take().expect("abriu o venomscope");
+        assert_eq!(argv[0], "--payload");
+        assert_eq!(argv[1], "windows/x64/meterpreter/reverse_tcp");
+        assert!(
+            argv.windows(2)
+                .any(|w| w[0] == "--set" && w[1] == "LHOST=10.0.0.1")
+        );
+    }
+
+    #[test]
     fn shift_r_on_scripts_runs_the_rc() {
         let mut a = app();
         a.use_module(EB);
@@ -1813,7 +1788,7 @@ mod tests {
     #[test]
     fn console_tab_opens_a_bare_msfconsole() {
         let mut a = app();
-        keys(&mut a, "8\n"); // Console agora é a 8ª seção
+        keys(&mut a, "7\n"); // Console agora é a 7ª seção
         assert_eq!(a.launch, Some(Vec::new()));
     }
 

@@ -15,10 +15,10 @@ expression: "render(80, 24, |a| { a.use_module(EB); keys(a, \"s\"); })"
 │  4 Alvos │ nome ms17_010_eternalblue.rc▏                          │        ! │
 │▌ 5 Usar  │                                                        │        ✓ │
 │  6 Script│ termina em .rc; um nome que já existe acrescenta ao a… │          │
-│  7 Venom ╰─ Enter salva · Esc cancela ────────────────────────────╯          │
-│                  ││                                                          │
-│ WORKSPACE        ││  falta RHOSTS, LHOST                                     │
-│  8 Console       │╰─ conjunto comum; a lista exata vem com o motor ──────────╯
+│          ╰─ Enter salva · Esc cancela ────────────────────────────╯          │
+│ WORKSPACE        ││                                                          │
+│  7 Console       ││  falta RHOSTS, LHOST                                     │
+│                  │╰─ conjunto comum; a lista exata vem com o motor ──────────╯
 │                  │╭─ Comandos ───────────────────────────────────── y copia ─╮
 │                  ││ use exploit/windows/smb/ms17_010_eternalblue; set RPORT  │
 │                  ││ 445; set LPORT 4444; run                                 │

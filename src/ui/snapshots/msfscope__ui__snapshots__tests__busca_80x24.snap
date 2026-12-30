@@ -15,10 +15,10 @@ expression: "render(80, 24, |a| keys(a, \"2\"))"
 │  4 Alvos         ││                                                          │
 │  5 Usar          ││                                                          │
 │  6 Scripts       ││                                                          │
-│  7 Venom         ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││                                                          │
-│  8 Console       ││                                                          │
+│  7 Console       ││                                                          │
+│                  ││                                                          │
 │                  │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ SSH Login Check Scanner ────────────────────────────────╮
 │                  ││ This module will test ssh logins on a range of machines. │
