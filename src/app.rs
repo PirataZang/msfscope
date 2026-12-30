@@ -1,12 +1,10 @@
 //! Estado da interface e teclado. Não desenha; `ui` só lê daqui.
-//! Interface sobre o catálogo local. A execução e as sessões/jobs vivos passam por
-//! um msfrpcd (ver `msf::rpc`); o loop principal abre um console desse daemon.
+//! Fase atual: interface sobre o catálogo local. Nada é enviado ao msfconsole.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -15,7 +13,7 @@ use ratatui::layout::Rect;
 use crate::msf::catalog::{self, Module};
 use crate::msf::favorites;
 use crate::msf::options::{self, OptField, OptRow};
-use crate::msf::rpc;
+use crate::msf::venom::Venom;
 use crate::msf::search::{self, Filters};
 use crate::store::{self, Store};
 use crate::ui::theme::{THEMES, Theme};
@@ -28,22 +26,20 @@ pub enum Sec {
     Favoritos,
     Usar,
     Scripts,
-    Jobs,
+    Venom,
     Hosts,
-    Sessoes,
     Console,
 }
 
 impl Sec {
-    pub const ALL: [Sec; 9] = [
+    pub const ALL: [Sec; 8] = [
         Sec::Inicio,
         Sec::Busca,
         Sec::Favoritos,
         Sec::Hosts,
         Sec::Usar,
         Sec::Scripts,
-        Sec::Jobs,
-        Sec::Sessoes,
+        Sec::Venom,
         Sec::Console,
     ];
 
@@ -58,9 +54,8 @@ impl Sec {
             Sec::Favoritos => "Favoritos",
             Sec::Usar => "Usar",
             Sec::Scripts => "Scripts",
-            Sec::Jobs => "Jobs",
+            Sec::Venom => "Venom",
             Sec::Hosts => "Alvos",
-            Sec::Sessoes => "Sessões",
             Sec::Console => "Console",
         }
     }
@@ -68,20 +63,20 @@ impl Sec {
         match self {
             Sec::Inicio => "GERAL",
             Sec::Busca | Sec::Favoritos => "MÓDULOS",
-            Sec::Hosts | Sec::Usar | Sec::Scripts | Sec::Jobs => "EXECUÇÃO",
-            Sec::Sessoes | Sec::Console => "WORKSPACE",
+            Sec::Hosts | Sec::Usar | Sec::Scripts | Sec::Venom => "EXECUÇÃO",
+            Sec::Console => "WORKSPACE",
         }
     }
     /// Seções sem lista própria: apontam para o msfconsole (Console abre com Enter).
     pub fn needs_engine(self) -> bool {
-        matches!(self, Sec::Jobs | Sec::Sessoes | Sec::Console)
+        matches!(self, Sec::Console)
     }
     pub fn is_list(self) -> bool {
         matches!(self, Sec::Busca | Sec::Favoritos)
     }
     /// Seções com terceira coluna.
     pub fn has_detail(self) -> bool {
-        !self.needs_engine() && self != Sec::Inicio
+        !self.needs_engine() && self != Sec::Inicio && self != Sec::Venom
     }
 }
 
@@ -203,8 +198,8 @@ pub struct App {
     pub order: usize,
 
     /// Linha escolhida e rolagem da lista, por seção.
-    pub sel: [usize; 9],
-    pub off: [usize; 9],
+    pub sel: [usize; 8],
+    pub off: [usize; 8],
     pub info_tab: usize,
     pub usar_tab: usize,
     pub detail_scroll: usize,
@@ -240,19 +235,13 @@ pub struct App {
     /// Comandos a rodar no msfconsole; o loop principal suspende a TUI e abre o console.
     /// `Some(vazio)` abre o console pelado.
     pub launch: Option<Vec<String>>,
+    /// Builder do msfvenom (seção Venom).
+    pub venom: Venom,
+    /// argv do `msfvenom` a rodar; o loop suspende a TUI, executa e espera.
+    pub venom_run: Option<Vec<String>>,
     pub hits: Vec<(Rect, Hit)>,
     pub should_quit: bool,
     vis: RefCell<Option<(VisKey, Rc<Vec<usize>>)>>,
-
-    /// Cliente do msfrpcd (a mesma instância viva do framework). Conecta preguiçosamente.
-    pub client: Option<Arc<rpc::Client>>,
-    /// Conexão em curso numa thread (subir o daemon pode demorar); não trava a UI.
-    rpc_pending: Option<std::sync::mpsc::Receiver<Result<rpc::Client, String>>>,
-    pub sessions: Vec<rpc::SessionRow>,
-    pub jobs_live: Vec<rpc::JobRow>,
-    /// Último erro de RPC; enquanto setado, o loop não fica retentando sozinho.
-    pub rpc_err: Option<String>,
-    last_rpc_tick: usize,
 }
 
 fn clamp_move(cur: usize, d: isize, len: usize) -> usize {
@@ -856,8 +845,7 @@ impl App {
     fn launch_script(&mut self) {
         match self.scripts.get(self.sel[Sec::Scripts.index()]) {
             Some((_, body)) if !body.trim().is_empty() => {
-                let cmds = body.lines().map(String::from).collect();
-                self.launch = Some(cmds);
+                self.launch = Some(body.lines().map(String::from).collect());
             }
             Some(_) => self.say("Script vazio"),
             None => {}
@@ -886,113 +874,6 @@ impl App {
         self.sel[self.sec_index()]
     }
 
-    // ---- RPC (msfrpcd) ----
-
-    /// Começa a conectar numa thread, se ainda não há cliente nem tentativa/erro.
-    /// Subir o daemon pode levar dezenas de segundos; por isso fora do loop da UI.
-    fn start_connect(&mut self) {
-        if self.client.is_some() || self.rpc_pending.is_some() || self.rpc_err.is_some() {
-            return;
-        }
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(rpc::Client::connect_or_start().map_err(|e| e.to_string()));
-        });
-        self.rpc_pending = Some(rx);
-        self.say("conectando ao msfrpcd…");
-    }
-
-    /// Recolhe o resultado da thread de conexão, se já chegou.
-    fn poll_connect(&mut self) {
-        let Some(rx) = &self.rpc_pending else { return };
-        match rx.try_recv() {
-            Ok(Ok(c)) => {
-                self.client = Some(Arc::new(c));
-                self.rpc_pending = None;
-                self.say("conectado ao msfrpcd");
-                self.refresh_rpc();
-            }
-            Ok(Err(e)) => {
-                self.rpc_pending = None;
-                self.rpc_err = Some(e.clone());
-                self.say(e);
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            Err(_) => self.rpc_pending = None,
-        }
-    }
-
-    /// Puxa sessões e jobs vivos do daemon (rápido em localhost).
-    fn refresh_rpc(&mut self) {
-        let Some(c) = self.client.as_ref() else { return };
-        let (s, j) = (c.sessions(), c.jobs());
-        match s {
-            Ok(v) => self.sessions = v,
-            Err(e) => self.rpc_err = Some(e.to_string()),
-        }
-        match j {
-            Ok(v) => self.jobs_live = v,
-            Err(e) => self.rpc_err = Some(e.to_string()),
-        }
-        self.last_rpc_tick = self.tick;
-    }
-
-    /// Chamado a cada quadro pelo loop: mantém as listas vivas quando estão à vista.
-    pub fn tick_rpc(&mut self) {
-        self.poll_connect();
-        if !matches!(self.sec, Sec::Sessoes | Sec::Jobs) {
-            return;
-        }
-        if self.client.is_none() {
-            self.start_connect();
-            return;
-        }
-        // a cada ~2s (10 ticks de 200ms)
-        if self.tick.wrapping_sub(self.last_rpc_tick) >= 10 {
-            self.refresh_rpc();
-        }
-    }
-
-    /// 'r' nas abas vivas: limpa o erro e tenta de novo.
-    fn force_rpc_refresh(&mut self) {
-        self.rpc_err = None;
-        if self.client.is_some() {
-            self.refresh_rpc();
-            self.say("atualizado");
-        } else {
-            self.start_connect();
-        }
-    }
-
-    /// 'k'/'d' nas abas vivas: encerra o job/sessão selecionado via RPC, sem sair da TUI.
-    fn kill_selected(&mut self) {
-        let Some(c) = self.client.clone() else {
-            self.say("sem conexão com o msfrpcd");
-            return;
-        };
-        let cur = self.cursor();
-        let done = match self.sec {
-            Sec::Jobs => self
-                .jobs_live
-                .get(cur)
-                .map(|j| (c.job_stop(&j.id), "job".to_string())),
-            Sec::Sessoes => self
-                .sessions
-                .get(cur)
-                .map(|s| (c.session_stop(&s.id), "sessão".to_string())),
-            _ => None,
-        };
-        if let Some((res, what)) = done {
-            match res {
-                Ok(()) => {
-                    self.say(format!("Encerrei {what}"));
-                    self.refresh_rpc();
-                }
-                Err(e) => self.say(format!("Falhou: {e}")),
-            }
-        }
-    }
-
     /// Quantas linhas a coluna principal da seção tem.
     pub fn rows_len(&self) -> usize {
         match self.sec {
@@ -1000,9 +881,8 @@ impl App {
             Sec::Busca | Sec::Favoritos => self.visible().len(),
             Sec::Usar => self.fields().count(),
             Sec::Scripts => self.scripts.len(),
+            Sec::Venom => self.venom.fields.len(),
             Sec::Hosts => self.ws_hosts().len(),
-            Sec::Sessoes => self.sessions.len(),
-            Sec::Jobs => self.jobs_live.len(),
             _ => 0,
         }
     }
@@ -1081,12 +961,15 @@ impl App {
                 }
             }
             (_, Sec::Console) => self.launch = Some(Vec::new()),
-            (Focus::Main, Sec::Sessoes) => {
-                if let Some(s) = self.sessions.get(self.cursor()) {
-                    self.launch = Some(vec![format!("sessions -i {}", s.id)]);
+            (Focus::Main, Sec::Venom) => {
+                let n = self.sel[Sec::Venom.index()];
+                match self.venom.fields.get(n) {
+                    Some(f) if !f.choices.is_empty() => self.cycle_venom(1),
+                    Some(_) => self.start_edit(Edit::Field),
+                    None => {}
                 }
             }
-            (_, Sec::Jobs) => {} // jobs não são interativos; 'k' encerra, 'r' atualiza
+            (Focus::Detail, Sec::Venom) => self.copy(),
             (Focus::Main, Sec::Hosts) if self.rows_len() == 0 => self.start_edit(Edit::NewHost),
             (Focus::Main, Sec::Scripts) if self.rows_len() == 0 => self.start_edit(Edit::NewScript),
             (Focus::Main, _) => {
@@ -1103,7 +986,6 @@ impl App {
             (Focus::Detail, Sec::Usar) => self.pick_detail(),
             (Focus::Detail, Sec::Hosts) => self.mark(false),
             (Focus::Detail, Sec::Scripts) => self.copy_script(),
-            _ => {}
         }
     }
 
@@ -1149,10 +1031,38 @@ impl App {
     }
 
     fn copy(&mut self) {
+        if self.sec == Sec::Venom {
+            self.clip = Some(self.venom.command_line() + "\n");
+            return;
+        }
         let c = self.commands();
         if !c.is_empty() {
             self.clip = Some(c.join("\n") + "\n");
         }
+    }
+
+    /// Cicla o valor de um campo de escolha (FORMAT) do Venom.
+    fn cycle_venom(&mut self, d: isize) {
+        let n = self.sel[Sec::Venom.index()];
+        if let Some(f) = self.venom.fields.get_mut(n)
+            && !f.choices.is_empty()
+        {
+            let cur = f.choices.iter().position(|c| *c == f.value).unwrap_or(0);
+            let len = f.choices.len();
+            let next = (cur as isize + d).rem_euclid(len as isize) as usize;
+            f.value = f.choices[next].to_string();
+        }
+    }
+
+    /// Shift+R no Venom: valida e manda o loop rodar o `msfvenom`.
+    fn launch_venom(&mut self) {
+        if let Some(miss) = self.venom.missing() {
+            let at = self.venom.fields.iter().position(|f| f.name == miss);
+            self.sel[Sec::Venom.index()] = at.unwrap_or(0);
+            self.say(format!("Falta preencher {miss}"));
+            return;
+        }
+        self.venom_run = Some(self.venom.args());
     }
 
     fn copy_script(&mut self) {
@@ -1180,7 +1090,7 @@ impl App {
         let inside = self.foc != Focus::Rail;
         let what = match (self.foc, self.sec) {
             (Focus::Rail, _) => Some("abrir"),
-            (_, Sec::Console) => Some("abrir o console do daemon"),
+            (_, Sec::Console) => Some("abrir o msfconsole"),
             (_, s) if s.needs_engine() => None,
             (Focus::Main, Sec::Usar) => match self.current_field() {
                 Some(f) if f.payload => Some("escolher"),
@@ -1377,6 +1287,10 @@ impl App {
     fn edit_buf(&mut self) -> Option<&mut String> {
         match self.edit? {
             Edit::Query => Some(&mut self.query),
+            Edit::Field if self.sec == Sec::Venom => {
+                let n = self.sel[Sec::Venom.index()];
+                self.venom.fields.get_mut(n).map(|f| &mut f.value)
+            }
             Edit::Field => self.current_field_mut().map(|f| &mut f.value),
             _ => Some(&mut self.input),
         }
@@ -1394,6 +1308,10 @@ impl App {
         let text = std::mem::take(&mut self.input);
         match self.edit.take() {
             Some(Edit::Palette) => self.go_dest(),
+            Some(Edit::Field) if self.sec == Sec::Venom => {
+                let i = Sec::Venom.index();
+                self.sel[i] = clamp_move(self.sel[i], 1, self.venom.fields.len());
+            }
             Some(Edit::Field) => {
                 self.sel[Sec::Usar.index()] =
                     clamp_move(self.sel[Sec::Usar.index()], 1, self.fields().count());
@@ -1549,7 +1467,15 @@ impl App {
         let usar = inside && self.sec == Sec::Usar && self.chosen.is_some();
         let hosts = inside && self.sec == Sec::Hosts;
         let scripts = inside && self.sec == Sec::Scripts;
-        let live = inside && matches!(self.sec, Sec::Sessoes | Sec::Jobs);
+        let venom = inside && self.sec == Sec::Venom;
+        // Campo do Venom com escolhas (FORMAT): ←→ cicla, em vez de voltar/entrar.
+        let venom_choice = venom
+            && self.foc == Focus::Main
+            && self
+                .venom
+                .fields
+                .get(self.sel[Sec::Venom.index()])
+                .is_some_and(|f| !f.choices.is_empty());
         let tabs = self.foc == Focus::Detail && (self.sec.is_list() || self.sec == Sec::Usar);
         let i = self.sec_index();
         // no menu do topo as seções ficam lado a lado e o conteúdo, embaixo
@@ -1567,6 +1493,8 @@ impl App {
             Home | Char('g') => self.move_by(-1_000_000),
             End | Char('G') => self.move_by(1_000_000),
             Enter => self.enter(),
+            Left | Char('h') if venom_choice => self.cycle_venom(-1),
+            Right | Char('l') if venom_choice => self.cycle_venom(1),
             Esc | Left | Char('h') => self.back(),
             Right | Char('l') => match self.foc {
                 Focus::Rail => self.enter(),
@@ -1623,12 +1551,15 @@ impl App {
             Char('r' | 'R') if usar => self.launch_console(true),
             Char('c') if usar => self.launch_console(false),
 
+            Char('y') if venom => self.copy(),
+            Char('e') if venom && self.foc == Focus::Main && !venom_choice => {
+                self.start_edit(Edit::Field)
+            }
+            Char('r' | 'R') if venom => self.launch_venom(),
+
             Char('n') if scripts => self.start_edit(Edit::NewScript),
             Char('r' | 'R') if scripts => self.launch_script(),
             Char('y') if scripts => self.copy_script(),
-
-            Char('r' | 'R') if live => self.force_rpc_refresh(),
-            Char('d') if live => self.kill_selected(),
 
             Char('n') if hosts => self.start_edit(Edit::NewHost),
             Char('m') if hosts => self.mark(false),
@@ -1882,7 +1813,7 @@ mod tests {
     #[test]
     fn console_tab_opens_a_bare_msfconsole() {
         let mut a = app();
-        keys(&mut a, "9\n");
+        keys(&mut a, "8\n"); // Console agora é a 8ª seção
         assert_eq!(a.launch, Some(Vec::new()));
     }
 

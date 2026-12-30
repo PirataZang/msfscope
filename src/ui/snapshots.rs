@@ -114,7 +114,13 @@ mod tests {
 
     #[test]
     fn console_80x24() {
-        insta::assert_snapshot!(render(80, 24, |a| keys(a, "9")));
+        insta::assert_snapshot!(render(80, 24, |a| keys(a, "8")));
+    }
+
+    #[test]
+    fn venom_120x40() {
+        // Vai para Venom (seção 7), desce até LHOST e preenche.
+        insta::assert_snapshot!(render(120, 40, |a| keys(a, "7j\n10.0.0.1\n")));
     }
 
     #[test]

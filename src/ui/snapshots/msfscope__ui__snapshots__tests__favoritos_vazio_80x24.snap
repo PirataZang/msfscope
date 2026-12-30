@@ -15,11 +15,11 @@ expression: "render(80, 24, |a| keys(a, \"3\"))"
 │  4 Alvos         ││                      ▀████████████▀                      │
 │  5 Usar          ││                        ▀▀██████▀▀                        │
 │  6 Scripts       ││                                                          │
-│  7 Jobs          ││                                                          │
+│  7 Venom         ││                                                          │
 │                  ││ Nenhum favorito aqui. Em Busca, escolha um módulo e      │
 │ WORKSPACE        ││ pressione f.                                             │
-│  8 Sessões       ││                                                          │
-│  9 Console       │╰──────────────────────────────────────────────────────────╯
+│  8 Console       ││                                                          │
+│                  │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ Módulo ─────────────────────────────────────────────────╮
 │                  ││                                                          │
 │                  ││                                                          │

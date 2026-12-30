@@ -42,12 +42,15 @@ msfconsole.
 - **Scripts**: `s` em Usar abre um modal para dar o nome do `.rc` (já sugere um) e
   guarda os comandos nele; repetir um nome acrescenta ao arquivo. A tela Scripts
   mostra o arquivo e copia a linha `msfconsole -q -r` que o executa.
+- **Venom**: monta um comando do `msfvenom`. Preencha payload, `LHOST`, `LPORT`,
+  formato (`←`/`→` troca), encoder e saída; `e` ou `Enter` edita o campo. `y`
+  copia a linha pronta e `Shift+R` roda o `msfvenom` ali e volta à interface.
 - **Alvos**: cadastre alvos por workspace e marque com `m` os que vão para o
   `RHOSTS` da tela Usar.
 
-**Jobs**, **Sessões** e **Console** não executam nada por conta própria: os jobs
-e as sessões vivem no `msfconsole` que o `Shift+R` abre. A tela Console abre esse
-console com `Enter`, e cada uma explica os comandos (`jobs`, `sessions -i`).
+- **Console**: abre o `msfconsole` com `Enter`. É lá que roda o que você preparou
+  e onde ficam jobs e sessões: use `jobs` para os módulos em segundo plano e
+  `sessions -i <id>` para entrar numa sessão aberta.
 
 Tudo é salvo em `Documentos/msfscope`, em arquivos de texto.
 

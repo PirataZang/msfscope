@@ -416,75 +416,94 @@ pub fn hosts(c: &mut Canvas, app: &mut App, r: Rect) {
     }
 }
 
-/// Jobs, Sessões e Console: dizem o que farão e por que ainda não fazem.
-pub fn engine(c: &mut Canvas, app: &mut App, r: Rect) {
-    if app.sec == Sec::Console {
-        console_tela(c, app, r);
-    } else {
-        live_list(c, app, r);
-    }
-}
-
-/// Sessões e Jobs: listas vivas vindas do msfrpcd.
-fn live_list(c: &mut Canvas, app: &mut App, r: Rect) {
-    let sessions = app.sec == Sec::Sessoes;
+/// Venom: formulário do msfvenom, com o comando montado embaixo.
+pub fn venom(c: &mut Canvas, app: &mut App, r: Rect) {
     let on = app.foc == Focus::Main;
-    let len = app.rows_len();
-    let hint = if app.client.is_none() {
-        if app.rpc_err.is_some() {
-            "sem conexão".to_string()
-        } else {
-            "conectando…".to_string()
+    let cmd_h = if r.height >= 34 { 9 } else { 6 };
+    let form = Rect::new(r.x, r.y, r.width, r.height - cmd_h);
+    let miss = app.venom.missing();
+    let i = c.pane(form, "Venom", "payload com msfvenom", on, "");
+    let body = Rect::new(i.x, i.y, i.width, i.height - 1);
+
+    let cur = app.sel[Sec::Venom.index()];
+    let len = app.venom.fields.len();
+    let s = Sec::Venom.index();
+    app.off[s] = scroll_offset(app.off[s], cur, body.height as usize, len);
+    let off = app.off[s];
+    for (n, f) in app
+        .venom
+        .fields
+        .iter()
+        .enumerate()
+        .skip(off)
+        .take(body.height as usize)
+    {
+        let y = body.y + (n - off) as u16;
+        let l = Rect::new(body.x, y, body.width, 1);
+        let sel = n == cur;
+        if sel {
+            c.selected(l, on);
         }
-    } else {
-        format!("{len}")
-    };
-    let foot = if sessions {
-        "Enter entra · d encerra · r atualiza"
-    } else {
-        "d encerra · r atualiza"
-    };
-    let i = c.pane(r, app.sec.label(), &hint, on, foot);
-
-    if app.client.is_none() {
-        let msg = match &app.rpc_err {
-            Some(e) => format!("Não consegui falar com o msfrpcd: {e}\n\nr tenta de novo."),
-            None => "Subindo/conectando ao msfrpcd… a primeira vez demora.".to_string(),
-        };
-        empty(c, i, &art::POST, &msg);
-        return;
-    }
-    if len == 0 {
-        let msg = if sessions {
-            "Nenhuma sessão aberta. Abra um handler/exploit em Usar (Shift+R); a sessão cai aqui."
+        c.hit(l, Hit::Row(n));
+        let k = if sel { Ink::Fg } else { Ink::Dim };
+        c.put(l.x, y, f.name, k, sel);
+        let x = l.x + 11;
+        let room = l.width.saturating_sub(13);
+        if sel && app.edit == Some(Edit::Field) {
+            input_at(c, x, y, room, &f.value, Ink::Fg);
+        } else if !f.choices.is_empty() {
+            let v = truncate(&format!("‹ {} ›", f.value), room as usize);
+            c.put(x, y, &v, Ink::Sec, false);
+        } else if f.value.is_empty() {
+            let tip = if Some(f.name) == miss {
+                "obrigatório"
+            } else {
+                "opcional"
+            };
+            c.put(x, y, &truncate(tip, room as usize), Ink::Dim, false);
         } else {
-            "Nenhum job rodando. Dispare um módulo em segundo plano pela tela Usar (Shift+R)."
+            c.put(x, y, &truncate_left(&f.value, room as usize), Ink::Sec, false);
+        }
+        let (mark, mk) = if Some(f.name) == miss {
+            ("!", Ink::Warn)
+        } else if f.value.trim().is_empty() {
+            ("·", Ink::Dim)
+        } else {
+            ("✓", Ink::Ok)
         };
-        empty(c, i, &art::POST, msg);
-        return;
+        c.put(l.right() - 1, y, mark, mk, true);
     }
 
-    let off = scroll(c, app, i, len);
+    let y = i.bottom() - 1;
+    match miss {
+        None => {
+            c.pill(i.x, y, "pronto: y copia, R gera", Ink::Ok);
+        }
+        Some(m) => {
+            c.pill(i.x, y, &format!("falta {m}"), Ink::Warn);
+        }
+    }
+
+    let r = Rect::new(r.x, form.bottom(), r.width, cmd_h);
+    let i = c.pane(r, "Comando", "y copia · R gera", false, "");
+    let text = app.venom.command_line();
+    let lines = wrap(&text, i.width as usize);
     let h = i.height as usize;
-    let w = i.width.saturating_sub(2) as usize;
-    for n in off..(off + h).min(len) {
-        let (l, _) = line(c, app, i, n, off);
-        let text = if sessions {
-            let s = &app.sessions[n];
-            let peer = if s.peer.is_empty() { "-" } else { &s.peer };
-            format!("{:>3}  {:<12}  {:<21}  {}", s.id, s.kind, peer, s.info)
-        } else {
-            let j = &app.jobs_live[n];
-            format!("{:>3}  {}", j.id, j.name)
-        };
-        c.put(l.x + 1, l.y, &truncate(&text, w), Ink::Fg, false);
+    for (n, l) in lines.iter().take(h).enumerate() {
+        let k = if n == 0 { Ink::Hi } else { Ink::Fg };
+        c.put(i.x, i.y + n as u16, l, k, false);
     }
+    if lines.len() > h {
+        c.right(i.right(), i.bottom() - 1, " …", Ink::Hi, true);
+    }
+    c.hit(r, Hit::Key(KeyCode::Char('y')));
 }
 
-/// Console: tela de abertura (Enter abre o console do daemon).
-fn console_tela(c: &mut Canvas, app: &App, r: Rect) {
+/// Console: diz o que faz e abre o msfconsole com Enter.
+pub fn engine(c: &mut Canvas, app: &App, r: Rect) {
     let on = app.foc == Focus::Main;
     let i = c.pane(r, app.sec.label(), "Enter abre", on, "");
+    let what = "O console completo do Metasploit, com tudo que o msfconsole faz.";
     let w = i.width.min(60);
     let mut y = i.y + i.height.saturating_sub(16) / 3;
     if app.menu || i.height < 30 {
@@ -492,9 +511,8 @@ fn console_tela(c: &mut Canvas, app: &App, r: Rect) {
         y += 8;
     }
     let x = i.x + (i.width - w) / 2;
-    let what = "O console completo do Metasploit, na mesma instância viva do msfrpcd.";
     let now =
-        "Enter abre o console do daemon. Ctrl+] destaca e volta. Na tela Usar, Shift+R já manda use/set/run pra cá.";
+        "Enter abre o msfconsole agora. Na tela Usar, Shift+R abre já com use, set e run prontos.";
     for (text, k) in [(what, Ink::Fg), (now, Ink::Dim)] {
         for l in wrap(text, w as usize) {
             if y < i.bottom() {

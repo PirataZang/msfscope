@@ -1,9 +1,9 @@
 # msfscope — padrão de design
 
 Irmão do nscope para o Metasploit Framework. TUI em Rust/ratatui que busca,
-explica e prepara módulos do MSF (a execução depende do motor, abaixo). A navegação e as dicas de tecla são em
-português; tudo que vem do MSF (nomes, descrições, options, ranks) fica em
-inglês, como no msfconsole.
+explica e prepara módulos do MSF; a execução é entregue ao `msfconsole`
+(abaixo). A navegação e as dicas de tecla são em português; tudo que vem do MSF
+(nomes, descrições, options, ranks) fica em inglês, como no msfconsole.
 
 Este arquivo é o contrato de aparência e estrutura. Mudou o padrão, muda aqui
 primeiro.
@@ -12,22 +12,14 @@ primeiro.
 
 - **Catálogo de módulos:** `~/.msf4/store/modules_metadata.json` (~7.300
   módulos), lido direto do disco na partida. Abre sem esperar o MSF.
-- **Motor:** `msfrpcd` local, falado por MessagePack sobre HTTP. O console RPC
-  (`console.*`) é o msfconsole de verdade: `use`, `set`, `check`, `run` passam
-  por ele, então o formulário, os resultados e o shell compartilham a mesma
-  sessão e as mesmas regras de aspas.
-- **Metadados do formulário:** `module.info` e `module.options` (tipo,
-  obrigatório, padrão, descrição, enum, targets, payload padrão).
+- **Execução:** entregue ao `msfconsole`. O `Shift+R` na Usar (e o rodar script,
+  e a aba Console) suspende a TUI e abre um `msfconsole -q`, passando os comandos
+  num `.rc`. O msfscope não fala com o MSF por rede; sessões, jobs e pós-exploração
+  ficam no console. Quando o console fecha, a TUI volta.
 
-## msfrpcd (planejado, ainda não ligado)
-
-- Sobe sob demanda na primeira vez que o app precisa do motor, não na partida.
-- Escuta só em `127.0.0.1`, porta efêmera, SSL desligado (loopback), `-f`.
-- Usuário `msf`, senha aleatória por sessão passada por variável de ambiente
-  (`MSF_RPC_PASS`), nunca na linha de comando.
-- O app mata o processo que subiu ao sair (inclusive em pânico e Ctrl+C).
-- Enquanto sobe (~3s), a aba mostra "subindo o motor do Metasploit...". A Busca
-  e os Favoritos não dependem dele e já funcionam.
+Decisão: nada de daemon. Um `msfrpcd` próprio foi testado e descartado porque
+subir o framework em segundo plano é pesado e frágil, e só uma instância viva
+compartilha sessões de qualquer jeito. O `msfconsole` já é esse lugar.
 
 ## Cores
 
@@ -93,31 +85,35 @@ A cor de cada um vem de `theme::rank_ink`.
 ```
 GERAL      1 Início
 MÓDULOS    2 Busca     3 Favoritos
-EXECUÇÃO   4 Alvos     5 Usar       6 Scripts   7 Jobs
-WORKSPACE  8 Sessões   9 Console
+EXECUÇÃO   4 Alvos     5 Usar       6 Scripts   7 Venom
+WORKSPACE  8 Console
 ```
 
 - **Início:** mapa dos hosts do workspace, recentes e contagem do catálogo.
 - **Busca / Favoritos:** lista com ano, rank e check; filtros de tipo,
   plataforma, rank, check e ano. Abas do detalhe: `Info · Options · Targets ·
   Refs · Nota`.
-- **Usar:** formulário, payload, target e os comandos equivalentes. Enquanto não
-  há motor, as options vêm de um conjunto comum por tipo, e a tela diz isso.
+- **Usar:** formulário, payload, target e os comandos equivalentes. As options
+  vêm de um conjunto comum por tipo de módulo, e a tela diz isso; confira com
+  `show options` no console. `Shift+R` abre o msfconsole já rodando.
 - **Scripts:** arquivos `.rc` em `Documentos/msfscope/scripts`.
+- **Venom:** formulário do `msfvenom` (payload, LHOST, LPORT, formato, encoder,
+  saída). Monta o argv em `msf::venom` (puro, testado); `y` copia a linha e
+  `Shift+R` roda o `msfvenom` sem shell (argv direto, sem aspas pra errar).
 - **Hosts:** cadastrados à mão, por workspace. Marcar preenche o `RHOSTS`.
-- **Jobs / Sessões / Console:** esperam o motor e dizem isso na tela. Nenhum
-  dado de exemplo.
+- **Console:** abre o `msfconsole` com `Enter`. É lá que ficam jobs, sessões e a
+  pós-exploração (`jobs`, `sessions -i <id>`).
 
 ## Limites assumidos
 
 - Descrições de módulo só existem em inglês: mostradas no original, com a
   camada de explicação em português por cima.
 - ~metade dos módulos não tem data de disclosure: aparecem com `—`.
-- Fora desta versão: gerador do msfvenom e dados do banco do Metasploit
-  (services, vulns, creds).
+- Fora desta versão: dados do banco do Metasploit (hosts, services, vulns,
+  creds); os Alvos ainda são cadastrados à mão.
 
 ## Regra de dependência (herdada do nscope)
 
-`msf::*` (exceto `rpc` e o launcher) é lógica pura, sem rede nem processo, e
-tem teste unitário. `ui` só lê `App`. Só `rpc`, o launcher do `msfrpcd` e
-`main` tocam processo/rede/terminal. `store` guarda os arquivos do usuário. Testes de tela por snapshot (`insta`).
+`msf::*` é lógica pura, sem rede nem processo, e tem teste unitário. `ui` só lê
+`App`. Só `main` toca processo/terminal (abre o `msfconsole`). `store` guarda os
+arquivos do usuário. Testes de tela por snapshot (`insta`).

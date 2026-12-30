@@ -15,11 +15,11 @@ expression: "render(80, 24, |a| { a.use_module(EB); keys(a, \"s\\n6\"); })"
 │  4 Alvos         ││                                                          │
 │  5 Usar          ││                                                          │
 │▌ 6 Scripts     1 ││                                                          │
-│  7 Jobs          ││                                                          │
+│  7 Venom         ││                                                          │
 │                  ││                                                          │
 │ WORKSPACE        ││                                                          │
-│  8 Sessões       ││                                                          │
-│  9 Console       ││                                                          │
+│  8 Console       ││                                                          │
+│                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │
 │                  ││                                                          │

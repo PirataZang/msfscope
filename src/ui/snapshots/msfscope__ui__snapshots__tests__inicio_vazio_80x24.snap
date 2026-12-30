@@ -15,11 +15,11 @@ expression: "render(80, 24, |_| {})"
 │  4 Alvos         ││                              ││                          │
 │  5 Usar          ││                              ││ post      ━━━━────     1 │
 │  6 Scripts       ││                              ││                          │
-│  7 Jobs          ││ Atalhos                      ││                          │
+│  7 Venom         ││ Atalhos                      ││                          │
 │                  ││ /       buscar módulo        ││                          │
 │ WORKSPACE        ││ w       trocar de workspace  ││                          │
-│  8 Sessões       ││ Ctrl+P  ir para qualquer co… ││                          │
-│  9 Console       ││ ?       todas as teclas      ││                          │
+│  8 Console       ││ Ctrl+P  ir para qualquer co… ││                          │
+│                  ││ ?       todas as teclas      ││                          │
 │                  ││                              ││                          │
 │                  ││                              ││                          │
 │                  ││                              ││                          │

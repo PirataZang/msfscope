@@ -122,8 +122,9 @@ fn main_column(c: &mut Canvas, app: &mut App, r: Rect) {
         Sec::Busca | Sec::Favoritos => list::modules(c, app, r),
         Sec::Usar => list::usar(c, app, r),
         Sec::Scripts => list::scripts(c, app, r),
+        Sec::Venom => list::venom(c, app, r),
         Sec::Hosts => list::hosts(c, app, r),
-        Sec::Jobs | Sec::Sessoes | Sec::Console => list::engine(c, app, r),
+        Sec::Console => list::engine(c, app, r),
     }
 }
 

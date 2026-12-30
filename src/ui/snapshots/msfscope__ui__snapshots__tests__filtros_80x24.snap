@@ -15,11 +15,11 @@ expression: "render(80, 24, |a| { a.filters[2] = 1; keys(a, \"2tjj\"); })"
 │  4 Alvos    │ Plataforma      ‹ todos ›                        │             │
 │  5 Usar     │▌Rank            ‹ excellent ›                    │             │
 │  6 Scripts  │ Check           ‹ todos ›                        │             │
-│  7 Jobs     │ Ano             ‹ todos ›                        │             │
+│  7 Venom    │ Ano             ‹ todos ›                        │             │
 │             ╰─ ←→ muda · x limpa · Esc fecha ──────────────────╯             │
 │ WORKSPACE        ││                                                          │
-│  8 Sessões       ││                                                          │
-│  9 Console       │╰──────────────────────────────────────────────────────────╯
+│  8 Console       ││                                                          │
+│                  │╰──────────────────────────────────────────────────────────╯
 │                  │╭─ VSFTPD v2.3.4 Backdoor Command Execution ───────────────╮
 │                  ││ This module exploits a malicious backdoor in vsftpd      │
 │                  ││ 2.3.4.                                                   │

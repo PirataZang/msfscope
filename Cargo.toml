@@ -10,7 +10,6 @@ license = "MIT"
 ratatui = { version = "0.30.2", features = ["unstable-rendered-line-info"] }
 serde_json = "1"
 unicode-width = "0.2"
-rmpv = "1"
 
 # Sobrevive ao Ctrl+C (SIGINT) enquanto o msfconsole roda em primeiro plano.
 [target.'cfg(unix)'.dependencies]

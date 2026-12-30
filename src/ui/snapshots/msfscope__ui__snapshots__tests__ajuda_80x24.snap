@@ -15,11 +15,11 @@ expression: "render(80, 24, |a| a.open(Overlay::Help))"
 │  4 Alvos   │ z          amplia a coluna em foco                 │            │
 │  5 Usar    │ / t x o    busca, filtros, limpa, ordena           │━────     1 │
 │  6 Scripts │ f n        favorita e anota o módulo               │            │
-│  7 Jobs    │ p          setg: vale para todo módulo             │            │
+│  7 Venom   │ p          setg: vale para todo módulo             │            │
 │            │ e          digita um payload à mão                 │            │
 │ WORKSPACE  │ Shift+R    roda no console: módulo (Usar) ou scri… │            │
-│  8 Sessões │ y          copia os comandos                       │            │
-│  9 Console │ s          nomeia e guarda os comandos num script  │            │
+│  8 Console │ y          copia os comandos                       │            │
+│            │ s          nomeia e guarda os comandos num script  │            │
 │            │ m a        marca o alvo, marca todos               │            │
 │            │ n d        cria; em Alvos, d remove                │            │
 │            │ w          troca de workspace                      │            │
