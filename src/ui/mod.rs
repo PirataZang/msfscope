@@ -6,6 +6,7 @@ pub mod canvas;
 mod detail;
 mod home;
 mod list;
+mod operacao;
 mod overlay;
 mod snapshots;
 pub mod theme;
@@ -28,6 +29,10 @@ const MENU_H: u16 = 36;
 const TILE_H: u16 = 7;
 
 pub fn draw(f: &mut Frame, app: &mut App) {
+    if app.op.is_some() {
+        operacao::draw(f, app);
+        return;
+    }
     let mut c = Canvas {
         buf: f.buffer_mut(),
         t: app.theme,

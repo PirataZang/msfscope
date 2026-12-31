@@ -108,6 +108,10 @@ fn run() -> io::Result<()> {
             let _ = execute!(io::stdout(), EnableMouseCapture);
             continue;
         }
+        // Operação: se o msfconsole embutido saiu, fecha a tela e volta ao Início.
+        if app.op.as_mut().is_some_and(|op| op.finished()) {
+            app.close_op();
+        }
         if let Err(e) = term.draw(|f| ui::draw(f, &mut app)) {
             break Err(e);
         }
@@ -119,7 +123,9 @@ fn run() -> io::Result<()> {
             });
             continue;
         }
-        if !event::poll(Duration::from_millis(200))? {
+        // Com a Operação aberta, redesenha rápido pra saída do console fluir sem tecla.
+        let espera = if app.op.is_some() { 30 } else { 200 };
+        if !event::poll(Duration::from_millis(espera))? {
             app.tick = app.tick.wrapping_add(1);
             continue;
         }

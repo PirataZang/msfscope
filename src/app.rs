@@ -235,6 +235,8 @@ pub struct App {
     pub launch_venomscope: Option<Vec<String>>,
     pub hits: Vec<(Rect, Hit)>,
     pub should_quit: bool,
+    /// Operação aberta: o msfconsole vivo embutido. `Some` troca a tela inteira.
+    pub op: Option<crate::op::Op>,
     vis: RefCell<Option<(VisKey, Rc<Vec<usize>>)>>,
 }
 
@@ -804,6 +806,42 @@ impl App {
         self.launch = Some(cmds);
     }
 
+    /// Abre a tela de Operação: um msfconsole vivo embutido, já com use + set do módulo.
+    fn open_op(&mut self) {
+        let Some(module) = self.chosen.clone() else {
+            return;
+        };
+        if let Some(miss) = options::missing_required(&self.opt_rows).first().cloned() {
+            let at = self.fields().position(|f| f.name == miss);
+            self.sel[Sec::Usar.index()] = at.unwrap_or(0);
+            self.foc = Focus::Main;
+            self.say(format!("Falta preencher {miss}"));
+            return;
+        }
+        let mut init = self.commands();
+        init.pop(); // tira o `run` final; a ação `run` dispara quando o usuário quiser
+        let target = self
+            .fields()
+            .find(|f| f.name == "RHOSTS")
+            .map(|f| f.value.clone())
+            .filter(|v| !v.is_empty());
+        let payload = self
+            .current_payload()
+            .filter(|p| !p.trim().is_empty())
+            .map(str::to_string);
+        match crate::op::Op::start(module, target, payload, &init) {
+            Ok(op) => self.op = Some(op),
+            Err(e) => self.say(format!("Operação: {e}")),
+        }
+    }
+
+    /// Encerra a Operação (mata o console embutido) e volta pra tela inicial.
+    pub fn close_op(&mut self) {
+        self.op = None;
+        self.go(Sec::Inicio, Focus::Main);
+        self.say("Console encerrado");
+    }
+
     /// Manda o payload escolhido (+ LHOST/LPORT) pro venomscope gerar o arquivo.
     fn launch_venom(&mut self) {
         let payload = self
@@ -1371,6 +1409,13 @@ impl App {
     // ---- teclado ----
 
     pub fn on_key(&mut self, key: KeyEvent) {
+        if self.op.is_some() {
+            let sig = self.op.as_mut().unwrap().key(key);
+            if sig == crate::op::Sig::Fechar {
+                self.close_op();
+            }
+            return;
+        }
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         if ctrl && key.code == KeyCode::Char('c') {
             self.should_quit = true;
@@ -1510,7 +1555,7 @@ impl App {
             Char('e') if usar && self.foc == Focus::Main && self.current_field().is_some() => {
                 self.start_edit(Edit::Field)
             }
-            Char('r' | 'R') if usar => self.launch_console(true),
+            Char('r' | 'R') if usar => self.open_op(),
             Char('c') if usar => self.launch_console(false),
             Char('v') if usar => self.launch_venom(),
 
@@ -1734,23 +1779,23 @@ mod tests {
         assert!(a.overlay.is_none());
     }
 
+    // Shift+R agora abre a tela de Operação (msfconsole embutido, testada em op.rs).
+    // O `c` (check) continua montando use/set e indo pro console por handoff.
     #[test]
-    fn shift_r_launches_the_console() {
+    fn check_launches_the_console() {
         let mut a = app();
         a.use_module(EB);
-        keys(&mut a, "R"); // falta RHOSTS: não abre
+        keys(&mut a, "c"); // falta RHOSTS: não abre
         assert!(a.launch.is_none());
         a.set_field("RHOSTS", "10.0.0.5");
         a.set_field("LHOST", "10.0.0.1");
-        keys(&mut a, "R");
+        keys(&mut a, "c");
         let cmds = a.launch.take().expect("abriu o console");
         assert_eq!(cmds.first().unwrap(), &format!("use {EB}"));
-        assert_eq!(cmds.last().unwrap(), "run");
+        assert_eq!(cmds.last().unwrap(), "check");
         assert!(cmds.iter().any(|c| c == "set RHOSTS 10.0.0.5"));
         assert!(cmds.iter().any(|c| c == "set LHOST 10.0.0.1"));
         assert!(!cmds.iter().any(|c| c.starts_with("set PAYLOAD")));
-        keys(&mut a, "c"); // check troca o run final
-        assert_eq!(a.launch.take().unwrap().last().unwrap(), "check");
     }
 
     #[test]

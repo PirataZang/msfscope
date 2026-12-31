@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod msf;
+pub mod op;
 pub mod store;
 pub mod ui;
 pub mod util;
