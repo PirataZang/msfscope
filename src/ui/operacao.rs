@@ -17,6 +17,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(op) = app.op.as_mut() {
         op.sync_ctx();
         op.poll_help();
+        op.autoload_args();
         op.aplicar_scroll();
     }
 
@@ -42,6 +43,42 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         let guard = op.lock();
         let screen = guard.screen();
         PseudoTerminal::new(screen).render(console, f.buffer_mut());
+    }
+
+    // Overlay de ajuda (`?`), por cima de tudo.
+    if app.op.as_ref().is_some_and(|op| op.mostrar_ajuda) {
+        let mut c = Canvas { buf: f.buffer_mut(), t: app.theme, hits: Vec::new() };
+        ajuda_overlay(&mut c, app.op.as_ref().unwrap());
+        c.finish();
+    }
+}
+
+fn ajuda_overlay(c: &mut Canvas, op: &crate::op::Op) {
+    let a = c.area();
+    let w = a.width.saturating_sub(8).clamp(20, 84).min(a.width);
+    let h = a.height.saturating_sub(4).max(6).min(a.height);
+    let r = Rect::new(
+        a.x + a.width.saturating_sub(w) / 2,
+        a.y + a.height.saturating_sub(h) / 2,
+        w,
+        h,
+    );
+    c.fill(r, Ink::Bg);
+    let nome = op.atual().map(|cmd| cmd.nome.as_str()).unwrap_or("");
+    let inner = c.pane(r, &format!("ajuda · {nome}"), "", true, "qualquer tecla fecha");
+    if inner.width == 0 {
+        return;
+    }
+    let texto = op.atual().map(|cmd| cmd.ajuda.as_str()).unwrap_or("");
+    if texto.is_empty() {
+        c.put(inner.x, inner.y, "carregando… (só no meterpreter)", Ink::Dim, false);
+        return;
+    }
+    for (i, linha) in texto.lines().enumerate() {
+        if i as u16 >= inner.height {
+            break;
+        }
+        c.put(inner.x, inner.y + i as u16, &truncate(linha, inner.width as usize), Ink::Fg, false);
     }
 }
 
@@ -245,8 +282,8 @@ fn rodape(c: &mut Canvas, op: &crate::op::Op, a: Rect) {
     let y = a.height - 1;
     let hint = match op.focus {
         Panel::Console => "Tab foco · PgUp/PgDn ou scroll rola · Ctrl+C/Esc vão pro msf · Ctrl+D encerra",
-        Panel::Comandos => "Tab foco · ↑↓ move · / busca · Enter campos · ⇧R envia · Ctrl+D encerra",
-        Panel::Args => "Tab foco · ↑↓ move · Enter edita/liga · ⇧R envia · Ctrl+D encerra",
+        Panel::Comandos => "Tab foco · ↑↓ move · / busca · ? ajuda · Enter campos · ⇧R envia · Ctrl+D encerra",
+        Panel::Args => "Tab foco · ↑↓ move · ? ajuda · Enter edita/liga · ⇧R envia · Ctrl+D encerra",
     };
     c.put(1, y, &truncate(hint, a.width as usize - 2), Ink::Dim, false);
 }

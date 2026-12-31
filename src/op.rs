@@ -97,6 +97,8 @@ pub struct Cmd {
     pub dica: String,
     pub cat: String,
     pub args: Vec<Arg>,
+    /// Texto cru do `-h`/help do comando (preenchido quando buscado). Mostrado no `?`.
+    pub ajuda: String,
 }
 
 impl Cmd {
@@ -107,6 +109,7 @@ impl Cmd {
             dica: dica.into(),
             cat: String::new(),
             args,
+            ajuda: String::new(),
         }
     }
     /// A linha de comando montada a partir dos campos.
@@ -260,6 +263,19 @@ fn parse_help(text: &str) -> Vec<(String, String, String)> {
     out
 }
 
+/// Limpa a captura do `<cmd> -h` pra exibir: tira as linhas de prompt
+/// (`meterpreter >` / `msf ... >`) e corta espaços nas pontas.
+fn limpa_ajuda(text: &str) -> String {
+    let linhas: Vec<&str> = text
+        .lines()
+        .filter(|l| {
+            let t = l.trim_end();
+            !(t.ends_with('>') && (t.contains("meterpreter") || t.contains("msf")))
+        })
+        .collect();
+    linhas.join("\n").trim().to_string()
+}
+
 /// Parseia a saída de `<cmd> -h` em campos. Linhas de opção costumam ser
 /// `  -x <meta>  descrição` (com valor) ou `  -x  descrição` (liga/desliga).
 fn parse_opcoes(text: &str) -> Vec<Arg> {
@@ -275,6 +291,10 @@ fn parse_opcoes(text: &str) -> Vec<Arg> {
             continue;
         }
         if !core.chars().next().unwrap().is_ascii_alphabetic() {
+            continue;
+        }
+        // "-h"/"--help" é só a ajuda; não vira campo
+        if flag == "-h" || flag == "--help" {
             continue;
         }
         if out.iter().any(|a| a.flag == flag) {
@@ -454,6 +474,8 @@ pub struct Op {
     pub searching: bool,
     pub editing: Option<Editing>,
     pub scroll: usize,
+    /// Overlay de ajuda (`?`): mostra o help cru do comando selecionado.
+    pub mostrar_ajuda: bool,
 
     // captura de saída do console (help e `-h` de comandos)
     capture: Arc<Mutex<Vec<u8>>>,
@@ -553,6 +575,7 @@ impl Op {
             searching: false,
             editing: None,
             scroll: 0,
+            mostrar_ajuda: false,
             capture,
             capturing,
             fetch: None,
@@ -635,6 +658,18 @@ impl Op {
         self.send(cmd);
     }
 
+    /// Carrega automaticamente as opções do comando selecionado (meterpreter),
+    /// uma vez por comando, quando nenhuma outra busca está em andamento. Assim os
+    /// campos aparecem só de navegar, sem precisar apertar Enter.
+    pub fn autoload_args(&mut self) {
+        if self.ctx != Ctx::Meterpreter || self.fetch.is_some() || self.help_ctx != Some(self.ctx) {
+            return;
+        }
+        if let Some(ci) = self.atual_idx() {
+            self.request_args(ci);
+        }
+    }
+
     /// Busca as opções do comando `ci` rodando `<cmd> -h`, se ainda não buscou.
     fn request_args(&mut self, ci: usize) {
         // só no meterpreter: aqui `<cmd> -h` é ajuda. No msf, `exploit -h`/`run -h`
@@ -661,7 +696,7 @@ impl Op {
         };
         let settled = {
             let last = texto.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("");
-            texto.len() > 120
+            texto.len() > 20
                 && (last.contains("meterpreter") || last.contains("msf"))
                 && last.trim_end().ends_with('>')
         };
@@ -683,6 +718,7 @@ impl Op {
                             cmd: nome,
                             dica: desc,
                             cat,
+                            ajuda: String::new(),
                         })
                         .collect();
                     self.sel = 0;
@@ -692,8 +728,10 @@ impl Op {
             }
             FetchKind::Args(ci) => {
                 let opts = parse_opcoes(&texto);
+                let bruto = limpa_ajuda(&texto);
                 if let Some(cmd) = self.cmds.get_mut(ci) {
                     self.args_done.insert(cmd.nome.clone());
+                    cmd.ajuda = bruto;
                     // só troca se o parse achou opções de verdade
                     if !opts.is_empty() {
                         cmd.args = opts;
@@ -769,6 +807,11 @@ impl Op {
         // Ctrl+D encerra de qualquer foco, inclusive de dentro do console.
         if k.code == KeyCode::Char('d') && k.modifiers.contains(KeyModifiers::CONTROL) {
             return Sig::Fechar;
+        }
+        // Com o overlay de ajuda aberto, qualquer tecla fecha.
+        if self.mostrar_ajuda {
+            self.mostrar_ajuda = false;
+            return Sig::Nada;
         }
         if self.searching {
             return self.key_search(k);
@@ -876,11 +919,21 @@ impl Op {
         }
     }
 
+    /// Abre o overlay de ajuda do comando selecionado; busca o `-h` se faltar.
+    fn abrir_ajuda(&mut self) {
+        self.mostrar_ajuda = true;
+        let falta = self.atual().map(|c| c.ajuda.is_empty()).unwrap_or(false);
+        if falta && let Some(ci) = self.atual_idx() {
+            self.request_args(ci);
+        }
+    }
+
     fn key_comandos(&mut self, k: KeyEvent) -> Sig {
         match k.code {
             KeyCode::Up | KeyCode::Char('k') => self.mover_cmd(-1),
             KeyCode::Down | KeyCode::Char('j') => self.mover_cmd(1),
             KeyCode::Char('/') => self.searching = true,
+            KeyCode::Char('?') => self.abrir_ajuda(),
             KeyCode::Enter => {
                 self.focus = Panel::Args;
                 if let Some(ci) = self.atual_idx() {
@@ -903,6 +956,7 @@ impl Op {
             KeyCode::Up | KeyCode::Char('k') => self.mover_arg(-1),
             KeyCode::Down | KeyCode::Char('j') => self.mover_arg(1),
             KeyCode::Char('e') | KeyCode::Enter | KeyCode::Char(' ') => self.ativar_campo(),
+            KeyCode::Char('?') => self.abrir_ajuda(),
             KeyCode::Char('R') => self.enviar(),
             _ => {}
         }
@@ -1027,7 +1081,33 @@ OPTIONS:
         let args = parse_opcoes(h);
         assert!(args.iter().any(|a| a.flag == "-c" && a.kind == ArgKind::Text));
         assert!(args.iter().any(|a| a.flag == "-m" && a.kind == ArgKind::Text));
-        assert!(args.iter().any(|a| a.flag == "-h" && a.kind == ArgKind::Flag));
+        assert!(!args.iter().any(|a| a.flag == "-h"), "-h é só ajuda, não vira campo");
+    }
+
+    #[test]
+    fn options_parsed_from_real_meterpreter_help() {
+        // formato real do meterpreter: sem metavar, descrição logo após a flag
+        let h = "\
+Usage: ps [ options ] pattern
+
+OPTIONS:
+
+    -A   Filter on architecture
+    -h   Help menu.
+    -U   Filter on user name
+";
+        let args = parse_opcoes(h);
+        assert!(args.iter().any(|a| a.flag == "-A"), "achou -A");
+        assert!(args.iter().any(|a| a.flag == "-U"), "achou -U");
+        assert!(!args.iter().any(|a| a.flag == "-h"), "-h não vira campo");
+    }
+
+    #[test]
+    fn limpa_ajuda_strips_prompt() {
+        let raw = "mouse -h\nUsage: mouse [options]\n\nOPTIONS:\n    -c   Clicar\nmeterpreter > ";
+        let out = limpa_ajuda(raw);
+        assert!(out.contains("Usage: mouse"), "{out}");
+        assert!(!out.contains("meterpreter >"), "sem prompt: {out}");
     }
 
     #[test]
