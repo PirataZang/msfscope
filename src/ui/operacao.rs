@@ -1,5 +1,6 @@
-//! Desenho da tela de Operação: os comandos do contexto atual em cima, os args do
-//! comando escolhido embaixo, e o `msfconsole` vivo (PTY, via tui-term) à direita.
+//! Desenho da tela de Operação: os comandos do contexto atual em cima (vindos do
+//! `help` vivo, com busca e categorias), os campos do comando escolhido embaixo, e o
+//! `msfconsole` vivo (PTY, via tui-term) à direita.
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -8,18 +9,17 @@ use tui_term::widget::PseudoTerminal;
 
 use crate::app::App;
 use crate::op::Panel;
-use crate::ui::canvas::Canvas;
+use crate::ui::canvas::{Canvas, scroll_offset};
 use crate::ui::theme::Ink;
 use crate::util::truncate;
 
 pub fn draw(f: &mut Frame, app: &mut App) {
-    // o contexto (msf/meterpreter/shell) vem do prompt vivo
     if let Some(op) = app.op.as_mut() {
         op.sync_ctx();
+        op.poll_help();
+        op.aplicar_scroll();
     }
 
-    // Área do console, calculada enquanto desenhamos a moldura; preenchida depois
-    // que o empréstimo do Canvas termina (o widget do PTY precisa do buffer).
     let console = {
         let mut c = Canvas {
             buf: f.buffer_mut(),
@@ -69,13 +69,9 @@ fn painel(c: &mut Canvas, app: &App, a: Rect) -> Rect {
     c.pane(
         right,
         "Console",
-        if op.focus == Panel::Console {
-            "terminal vivo"
-        } else {
-            "Tab foca"
-        },
+        if op.focus == Panel::Console { "terminal vivo" } else { "Tab foca" },
         op.focus == Panel::Console,
-        "",
+        "PgUp/PgDn rola",
     )
 }
 
@@ -92,37 +88,85 @@ fn cabecalho(c: &mut Canvas, op: &crate::op::Op, w: u16) {
     c.put(1, 1, &truncate(&linha, w as usize - 2), Ink::Fg, false);
 }
 
-/// Painel de cima: os comandos do contexto (o que o `help` mostraria).
+/// Linha de exibição do painel de comandos: cabeçalho de categoria ou um comando.
+enum Linha<'a> {
+    Cat(&'a str),
+    Cmd(usize, &'a crate::op::Cmd), // posição em `view`, comando
+}
+
+/// Painel de cima: comandos do contexto, agrupados por categoria, com busca.
 fn comandos(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     let on = op.focus == Panel::Comandos;
-    let titulo = format!("Comandos · {}", op.ctx.label());
-    let inner = c.pane(r, &titulo, "Enter vai pros args", on, "↑↓ move · ⇧R envia");
-    if inner.width == 0 {
+    let info = if op.view.len() == op.cmds.len() {
+        format!("{}", op.cmds.len())
+    } else {
+        format!("{}/{}", op.view.len(), op.cmds.len())
+    };
+    let inner = c.pane(r, &format!("Comandos · {}", op.ctx.label()), &info, on, "/ busca · ⇧R envia");
+    if inner.width == 0 || inner.height == 0 {
         return;
     }
-    for (i, cmd) in op.cmds.iter().enumerate() {
-        let y = inner.y + i as u16;
-        if y >= inner.y + inner.height {
-            break;
-        }
-        let sel = i == op.cmd_sel;
-        let row = Rect::new(inner.x, y, inner.width, 1);
-        if sel && on {
-            c.selected(row, true);
-        }
-        c.put(inner.x, y, &truncate(cmd.nome, 18), Ink::Fg, sel);
+
+    // linha de busca (quando digitando ou com filtro ativo)
+    let mut y0 = inner.y;
+    let mut lista_h = inner.height;
+    if op.searching || !op.search.is_empty() {
+        let cur = if op.searching { "▏" } else { "" };
+        c.put(inner.x, y0, "buscar:", Ink::Sec, false);
         c.put(
-            inner.x + 19,
-            y,
-            &truncate(cmd.dica, inner.width.saturating_sub(19) as usize),
-            Ink::Dim,
+            inner.x + 8,
+            y0,
+            &truncate(&format!("{}{cur}", op.search), inner.width.saturating_sub(8) as usize),
+            Ink::Acc,
             false,
         );
+        y0 += 1;
+        lista_h = lista_h.saturating_sub(1);
+    }
+
+    // monta as linhas de exibição (categorias + comandos) e acha onde está a seleção
+    let mut linhas: Vec<Linha> = Vec::new();
+    let mut sel_disp = 0usize;
+    let mut last = "";
+    for (vp, &ci) in op.view.iter().enumerate() {
+        let cmd = &op.cmds[ci];
+        if cmd.cat.as_str() != last {
+            linhas.push(Linha::Cat(&cmd.cat));
+            last = &cmd.cat;
+        }
+        if vp == op.sel {
+            sel_disp = linhas.len();
+        }
+        linhas.push(Linha::Cmd(vp, cmd));
+    }
+
+    let h = lista_h as usize;
+    let off = scroll_offset(0, sel_disp, h, linhas.len());
+    for (i, linha) in linhas.iter().skip(off).take(h).enumerate() {
+        let y = y0 + i as u16;
+        match linha {
+            Linha::Cat(cat) => {
+                c.put(inner.x, y, &truncate(&format!("── {cat}"), inner.width as usize), Ink::Sec, false);
+            }
+            Linha::Cmd(vp, cmd) => {
+                let sel = on && *vp == op.sel;
+                if sel {
+                    c.selected(Rect::new(inner.x, y, inner.width, 1), true);
+                }
+                c.put(inner.x + 1, y, &truncate(&cmd.nome, 20), Ink::Fg, sel);
+                c.put(
+                    inner.x + 22,
+                    y,
+                    &truncate(&cmd.dica, inner.width.saturating_sub(22) as usize),
+                    Ink::Dim,
+                    false,
+                );
+            }
+        }
     }
 }
 
-/// Painel de baixo: os campos do comando escolhido (como o formulário do Usar),
-/// a linha montada e o enviar.
+/// Painel de baixo: os campos do comando escolhido, a linha montada e o enviar.
 fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     use crate::op::ArgKind;
     let on = op.focus == Panel::Args;
@@ -133,12 +177,12 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     let Some(cmd) = op.atual() else {
         return;
     };
+    let cur_idx = op.atual_idx();
 
     if cmd.args.is_empty() {
         c.put(inner.x, inner.y, "sem argumentos", Ink::Dim, false);
     }
 
-    // uma linha por campo: rótulo à esquerda, valor/estado à direita
     let col = inner.x + (inner.width / 2).min(18);
     for (i, a) in cmd.args.iter().enumerate() {
         let y = inner.y + i as u16;
@@ -146,20 +190,15 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
             break;
         }
         let sel = on && i == op.arg_sel;
-        let row = Rect::new(inner.x, y, inner.width, 1);
         if sel {
-            c.selected(row, true);
+            c.selected(Rect::new(inner.x, y, inner.width, 1), true);
         }
         c.put(inner.x, y, &truncate(a.label, (col - inner.x) as usize), Ink::Fg, sel);
 
-        let editando = matches!(op.editing.as_ref(), Some(e) if e.cmd == op.cmd_sel && e.arg == i);
+        let editando = matches!(op.editing.as_ref(), Some(e) if Some(e.cmd) == cur_idx && e.arg == i);
         match a.kind {
             ArgKind::Flag => {
-                let (txt, ink) = if a.ligada() {
-                    ("[x] ligado", Ink::Ok)
-                } else {
-                    ("[ ] desligado", Ink::Dim)
-                };
+                let (txt, ink) = if a.ligada() { ("[x] ligado", Ink::Ok) } else { ("[ ] desligado", Ink::Dim) };
                 c.put(col, y, txt, ink, false);
             }
             _ => {
@@ -182,7 +221,6 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
         }
     }
 
-    // linha montada + enviar, no rodapé do painel
     if inner.height >= 2 {
         let y = inner.y + inner.height - 1;
         c.put(inner.x, y, "→", Ink::Acc, false);
@@ -200,8 +238,8 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
 fn rodape(c: &mut Canvas, op: &crate::op::Op, a: Rect) {
     let y = a.height - 1;
     let hint = match op.focus {
-        Panel::Console => "Tab foco · Esc sai do console · Ctrl+C vai pro msf · Ctrl+D encerra",
-        Panel::Comandos => "Tab foco · ↑↓ move · Enter vai pros campos · ⇧R envia · Esc volta · Ctrl+D encerra",
+        Panel::Console => "Tab foco · PgUp/PgDn rola · Esc sai do console · Ctrl+C vai pro msf · Ctrl+D encerra",
+        Panel::Comandos => "Tab foco · ↑↓ move · / busca · Enter campos · ⇧R envia · Esc volta · Ctrl+D encerra",
         Panel::Args => "Tab foco · ↑↓ move · Enter edita/liga · ⇧R envia · Esc volta · Ctrl+D encerra",
     };
     c.put(1, y, &truncate(hint, a.width as usize - 2), Ink::Dim, false);

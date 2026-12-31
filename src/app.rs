@@ -818,8 +818,9 @@ impl App {
             self.say(format!("Falta preencher {miss}"));
             return;
         }
-        let mut init = self.commands();
-        init.pop(); // tira o `run` final; a ação `run` dispara quando o usuário quiser
+        // comandos completos, com o `run` no fim: a Operação já dispara o módulo,
+        // como o handoff fazia. Rodar de novo é a ação `run`.
+        let init = self.commands();
         let target = self
             .fields()
             .find(|f| f.name == "RHOSTS")
