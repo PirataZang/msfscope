@@ -263,6 +263,16 @@ fn parse_help(text: &str) -> Vec<(String, String, String)> {
     out
 }
 
+/// Reconhece qualquer variação de Backspace entre terminais: a tecla em si,
+/// DEL/BS como char de controle (\x7f/\x08) e Ctrl+H.
+fn eh_backspace(k: KeyEvent) -> bool {
+    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+    matches!(
+        k.code,
+        KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}')
+    ) || (ctrl && matches!(k.code, KeyCode::Char('h') | KeyCode::Char('H')))
+}
+
 /// Comandos que NÃO devem ser sondados com `<cmd> -h` automaticamente: ou
 /// ignoram o `-h` e executam (te tirando do meterpreter / do console), ou mudam
 /// estado da sessão. O `-h` deles a gente não busca; o campo fica genérico.
@@ -284,6 +294,10 @@ fn probe_seguro(nome: &str) -> bool {
             | "resource"
             | "run"
             | "exploit"
+            | "rerun"
+            | "rexploit"
+            | "check"
+            | "recheck"
             | "execute"
             | "reboot"
             | "shutdown"
@@ -291,6 +305,14 @@ fn probe_seguro(nome: &str) -> bool {
             | "suspend"
             | "resume"
             | "clearev"
+            // msf: mudam contexto/estado mesmo com `-h`
+            | "back"
+            | "previous"
+            | "reload_all"
+            | "makerc"
+            | "save"
+            | "spool"
+            | "loadpath"
     )
 }
 
@@ -692,9 +714,7 @@ impl Op {
 
     /// Busca as opções do comando `ci` rodando `<cmd> -h`, se ainda não buscou.
     fn request_args(&mut self, ci: usize) {
-        // só no meterpreter: aqui `<cmd> -h` é ajuda. No msf, `exploit -h`/`run -h`
-        // poderiam disparar o módulo, então não buscamos automaticamente.
-        if self.fetch.is_some() || self.ctx != Ctx::Meterpreter {
+        if self.fetch.is_some() || !self.ctx.tem_help() {
             return;
         }
         let Some(cmd) = self.cmds.get(ci) else { return };
@@ -829,6 +849,15 @@ impl Op {
     }
 
     pub fn key(&mut self, k: KeyEvent) -> Sig {
+        // Diagnóstico opcional: MSFSCOPE_KEYLOG=1 grava cada tecla em /tmp.
+        if std::env::var_os("MSFSCOPE_KEYLOG").is_some()
+            && let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open("/tmp/msfscope_keys.log")
+        {
+            let _ = writeln!(f, "code={:?} mods={:?} searching={}", k.code, k.modifiers, self.searching);
+        }
         // Ctrl+D encerra de qualquer foco, inclusive de dentro do console.
         if k.code == KeyCode::Char('d') && k.modifiers.contains(KeyModifiers::CONTROL) {
             return Sig::Fechar;
@@ -863,12 +892,12 @@ impl Op {
     }
 
     fn key_search(&mut self, k: KeyEvent) -> Sig {
+        if eh_backspace(k) {
+            self.search.pop();
+            self.rebuild_view();
+            return Sig::Nada;
+        }
         match k.code {
-            // alguns terminais mandam o Backspace como char de controle (\x7f/\x08)
-            KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}') => {
-                self.search.pop();
-                self.rebuild_view();
-            }
             KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) && !c.is_control() => {
                 self.search.push(c);
                 self.rebuild_view();
@@ -889,10 +918,11 @@ impl Op {
         let Some(ed) = self.editing.as_mut() else {
             return Sig::Nada;
         };
+        if eh_backspace(k) {
+            ed.buf.pop();
+            return Sig::Nada;
+        }
         match k.code {
-            KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}') => {
-                ed.buf.pop();
-            }
             KeyCode::Char(c) if !ctrl && !c.is_control() => ed.buf.push(c),
             KeyCode::Esc => self.editing = None,
             KeyCode::Enter => {
@@ -1126,6 +1156,37 @@ OPTIONS:
         assert!(args.iter().any(|a| a.flag == "-A"), "achou -A");
         assert!(args.iter().any(|a| a.flag == "-U"), "achou -U");
         assert!(!args.iter().any(|a| a.flag == "-h"), "-h não vira campo");
+    }
+
+    #[test]
+    fn enter_loads_args_from_dash_h() {
+        use std::time::{Duration, Instant};
+        // console falso: imprime um prompt e, pra cada linha recebida, devolve um
+        // bloco OPTIONS seguido de novo prompt de meterpreter.
+        let script = "printf 'meterpreter > '; while IFS= read -r l; do printf '\\nUsage: x [options]\\n\\nOPTIONS:\\n\\n    -a   Something\\n    -b   Other\\nmeterpreter > '; done";
+        let mut op = Op::spawn("sh", &["-c", script], "m".into(), None, None, &[]).unwrap();
+        std::thread::sleep(Duration::from_millis(150));
+        // contexto meterpreter com help já "carregado" e um comando na lista
+        op.ctx = Ctx::Meterpreter;
+        op.help_ctx = Some(Ctx::Meterpreter);
+        op.fetch = None;
+        op.cmds = vec![Cmd::new("screenshare", "ver tela", vec![])];
+        op.rebuild_view();
+        op.sel = 0;
+        op.focus = Panel::Comandos;
+        // Enter dispara a busca das opções do comando
+        op.key(KeyEvent::from(KeyCode::Enter));
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(3) {
+            op.poll_help();
+            if op.cmds[0].args.iter().any(|a| a.flag == "-a") {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let flags: Vec<_> = op.cmds[0].args.iter().map(|a| a.flag.clone()).collect();
+        assert!(flags.iter().any(|f| f == "-a"), "args não carregaram: {flags:?}");
+        assert!(flags.iter().any(|f| f == "-b"), "args: {flags:?}");
     }
 
     #[test]
