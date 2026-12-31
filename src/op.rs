@@ -263,6 +263,37 @@ fn parse_help(text: &str) -> Vec<(String, String, String)> {
     out
 }
 
+/// Comandos que NÃO devem ser sondados com `<cmd> -h` automaticamente: ou
+/// ignoram o `-h` e executam (te tirando do meterpreter / do console), ou mudam
+/// estado da sessão. O `-h` deles a gente não busca; o campo fica genérico.
+fn probe_seguro(nome: &str) -> bool {
+    !matches!(
+        nome,
+        "background"
+            | "bg"
+            | "detach"
+            | "exit"
+            | "quit"
+            | "bye"
+            | "shell"
+            | "channel"
+            | "interact"
+            | "irb"
+            | "pry"
+            | "sessions"
+            | "resource"
+            | "run"
+            | "exploit"
+            | "execute"
+            | "reboot"
+            | "shutdown"
+            | "halt"
+            | "suspend"
+            | "resume"
+            | "clearev"
+    )
+}
+
 /// Limpa a captura do `<cmd> -h` pra exibir: tira as linhas de prompt
 /// (`meterpreter >` / `msf ... >`) e corta espaços nas pontas.
 fn limpa_ajuda(text: &str) -> String {
@@ -548,13 +579,14 @@ impl Op {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
-                        if let Ok(mut p) = p2.lock() {
+                        // Durante uma captura (`help`/`<cmd> -h`), os bytes vão só pro
+                        // buffer de captura, não pro parser visível: o fetch roda oculto.
+                        if capturing2.load(Ordering::Relaxed) {
+                            if let Ok(mut c) = cap2.lock() {
+                                c.extend_from_slice(&buf[..n]);
+                            }
+                        } else if let Ok(mut p) = p2.lock() {
                             p.process(&buf[..n]);
-                        }
-                        if capturing2.load(Ordering::Relaxed)
-                            && let Ok(mut c) = cap2.lock()
-                        {
-                            c.extend_from_slice(&buf[..n]);
                         }
                     }
                 }
@@ -658,18 +690,6 @@ impl Op {
         self.send(cmd);
     }
 
-    /// Carrega automaticamente as opções do comando selecionado (meterpreter),
-    /// uma vez por comando, quando nenhuma outra busca está em andamento. Assim os
-    /// campos aparecem só de navegar, sem precisar apertar Enter.
-    pub fn autoload_args(&mut self) {
-        if self.ctx != Ctx::Meterpreter || self.fetch.is_some() || self.help_ctx != Some(self.ctx) {
-            return;
-        }
-        if let Some(ci) = self.atual_idx() {
-            self.request_args(ci);
-        }
-    }
-
     /// Busca as opções do comando `ci` rodando `<cmd> -h`, se ainda não buscou.
     fn request_args(&mut self, ci: usize) {
         // só no meterpreter: aqui `<cmd> -h` é ajuda. No msf, `exploit -h`/`run -h`
@@ -679,6 +699,11 @@ impl Op {
         }
         let Some(cmd) = self.cmds.get(ci) else { return };
         if self.args_done.contains(&cmd.nome) {
+            return;
+        }
+        // Comandos de controle de sessão ignoram o `-h` e executam mesmo assim
+        // (background/exit te tiram do meterpreter), então não fazemos o probe.
+        if !probe_seguro(&cmd.nome) {
             return;
         }
         let nome = cmd.nome.clone();
@@ -839,12 +864,13 @@ impl Op {
 
     fn key_search(&mut self, k: KeyEvent) -> Sig {
         match k.code {
-            KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) && !c.is_control() => {
-                self.search.push(c);
+            // alguns terminais mandam o Backspace como char de controle (\x7f/\x08)
+            KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}') => {
+                self.search.pop();
                 self.rebuild_view();
             }
-            KeyCode::Backspace => {
-                self.search.pop();
+            KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) && !c.is_control() => {
+                self.search.push(c);
                 self.rebuild_view();
             }
             KeyCode::Enter => self.searching = false,
@@ -864,10 +890,10 @@ impl Op {
             return Sig::Nada;
         };
         match k.code {
-            KeyCode::Char(c) if !ctrl && !c.is_control() => ed.buf.push(c),
-            KeyCode::Backspace => {
+            KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}') => {
                 ed.buf.pop();
             }
+            KeyCode::Char(c) if !ctrl && !c.is_control() => ed.buf.push(c),
             KeyCode::Esc => self.editing = None,
             KeyCode::Enter => {
                 let ed = self.editing.take().unwrap();
@@ -1100,6 +1126,15 @@ OPTIONS:
         assert!(args.iter().any(|a| a.flag == "-A"), "achou -A");
         assert!(args.iter().any(|a| a.flag == "-U"), "achou -U");
         assert!(!args.iter().any(|a| a.flag == "-h"), "-h não vira campo");
+    }
+
+    #[test]
+    fn probe_pula_comandos_de_sessao() {
+        assert!(!probe_seguro("background"));
+        assert!(!probe_seguro("exit"));
+        assert!(!probe_seguro("shell"));
+        assert!(probe_seguro("ps"));
+        assert!(probe_seguro("screenshare"));
     }
 
     #[test]

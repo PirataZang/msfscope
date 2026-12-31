@@ -17,7 +17,6 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(op) = app.op.as_mut() {
         op.sync_ctx();
         op.poll_help();
-        op.autoload_args();
         op.aplicar_scroll();
     }
 
@@ -71,7 +70,10 @@ fn ajuda_overlay(c: &mut Canvas, op: &crate::op::Op) {
     }
     let texto = op.atual().map(|cmd| cmd.ajuda.as_str()).unwrap_or("");
     if texto.is_empty() {
-        c.put(inner.x, inner.y, "carregando… (só no meterpreter)", Ink::Dim, false);
+        // sem `-h` buscado: mostra a descrição curta do help, se houver
+        let dica = op.atual().map(|cmd| cmd.dica.as_str()).unwrap_or("");
+        let msg = if dica.is_empty() { "carregando…" } else { dica };
+        c.put(inner.x, inner.y, &truncate(msg, inner.width as usize), Ink::Dim, false);
         return;
     }
     for (i, linha) in texto.lines().enumerate() {
