@@ -260,6 +260,9 @@ fn parse_help(text: &str) -> Vec<(String, String, String)> {
         }
         i += 1;
     }
+    // alguns `help` listam o mesmo comando em mais de uma seção: fica só o 1º
+    let mut visto = HashSet::new();
+    out.retain(|(_, nome, _)| visto.insert(nome.clone()));
     out
 }
 
@@ -1121,6 +1124,29 @@ Stdapi: System Commands
         assert!(p.iter().any(|(cat, n, _)| cat == "Core Commands" && n == "background"));
         assert!(p.iter().any(|(cat, n, _)| cat == "Stdapi: System Commands" && n == "getuid"));
         assert_eq!(p.len(), 4);
+    }
+
+    #[test]
+    fn help_dedups_repeated_commands() {
+        let help = "\
+Group A
+=======
+
+    Command  Description
+    -------  -----------
+    mouse    eventos de mouse
+
+Group B
+=======
+
+    Command  Description
+    -------  -----------
+    mouse    eventos de mouse
+    keyboard  teclado
+";
+        let p = parse_help(help);
+        assert_eq!(p.iter().filter(|(_, n, _)| n == "mouse").count(), 1, "mouse só uma vez");
+        assert!(p.iter().any(|(_, n, _)| n == "keyboard"));
     }
 
     #[test]
