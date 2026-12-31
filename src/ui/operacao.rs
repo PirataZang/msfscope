@@ -13,6 +13,15 @@ use crate::ui::canvas::{Canvas, scroll_offset};
 use crate::ui::theme::Ink;
 use crate::util::truncate;
 
+/// Insere a barra do cursor `▏` na posição `cur` (em chars) do texto.
+fn com_cursor(s: &str, cur: usize) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let cur = cur.min(chars.len());
+    let esq: String = chars[..cur].iter().collect();
+    let dir: String = chars[cur..].iter().collect();
+    format!("{esq}▏{dir}")
+}
+
 pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(op) = app.op.as_mut() {
         op.sync_ctx();
@@ -150,12 +159,16 @@ fn comandos(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     let mut y0 = inner.y;
     let mut lista_h = inner.height;
     if op.searching || !op.search.is_empty() {
-        let cur = if op.searching { "▏" } else { "" };
+        let texto = if op.searching {
+            com_cursor(&op.search, op.search_cur)
+        } else {
+            op.search.clone()
+        };
         c.put(inner.x, y0, "buscar:", Ink::Sec, false);
         c.put(
             inner.x + 8,
             y0,
-            &truncate(&format!("{}{cur}", op.search), inner.width.saturating_sub(8) as usize),
+            &truncate(&texto, inner.width.saturating_sub(8) as usize),
             Ink::Acc,
             false,
         );
@@ -248,7 +261,7 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
             }
             _ => {
                 let val = if editando {
-                    format!("{}▏", op.editing.as_ref().map(|e| e.buf.as_str()).unwrap_or(""))
+                    op.editing.as_ref().map_or(String::new(), |e| com_cursor(&e.buf, e.cur))
                 } else if a.value.is_empty() {
                     "—".to_string()
                 } else {

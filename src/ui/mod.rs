@@ -345,10 +345,20 @@ fn hint_at(c: &mut Canvas, x: u16, y: u16, key: &str, what: &str) -> u16 {
 }
 
 /// Campo de texto com cursor; mostra o fim quando o valor não cabe.
-fn input_at(c: &mut Canvas, x: u16, y: u16, w: u16, text: &str, ink: Ink) {
-    let s = truncate_left(text, w.saturating_sub(1) as usize);
-    c.put(x, y, &s, ink, false);
-    c.put(x + width(&s), y, "▏", Ink::Acc, true);
+fn input_at(c: &mut Canvas, x: u16, y: u16, w: u16, text: &str, cur: usize, ink: Ink) {
+    let chars: Vec<char> = text.chars().collect();
+    let cur = cur.min(chars.len());
+    let esq: String = chars[..cur].iter().collect();
+    let dir: String = chars[cur..].iter().collect();
+    // corta a esquerda pela esquerda pra manter o cursor sempre visível
+    let esq = truncate_left(&esq, w.saturating_sub(1) as usize);
+    let lw = width(&esq);
+    c.put(x, y, &esq, ink, false);
+    c.put(x + lw, y, "▏", Ink::Acc, true);
+    let sobra = w.saturating_sub(lw + 1) as usize;
+    if sobra > 0 && !dir.is_empty() {
+        c.put(x + lw + 1, y, &truncate(&dir, sobra), ink, false);
+    }
 }
 
 /// Explicação curta em pt-BR de um tipo de módulo.

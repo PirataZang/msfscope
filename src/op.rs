@@ -266,16 +266,6 @@ fn parse_help(text: &str) -> Vec<(String, String, String)> {
     out
 }
 
-/// Reconhece qualquer variação de Backspace entre terminais: a tecla em si,
-/// DEL/BS como char de controle (\x7f/\x08) e Ctrl+H.
-fn eh_backspace(k: KeyEvent) -> bool {
-    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
-    matches!(
-        k.code,
-        KeyCode::Backspace | KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}')
-    ) || (ctrl && matches!(k.code, KeyCode::Char('h') | KeyCode::Char('H')))
-}
-
 /// Comandos que NÃO devem ser sondados com `<cmd> -h` automaticamente: ou
 /// ignoram o `-h` e executam (te tirando do meterpreter / do console), ou mudam
 /// estado da sessão. O `-h` deles a gente não busca; o campo fica genérico.
@@ -488,6 +478,8 @@ pub struct Editing {
     pub buf: String,
     pub cmd: usize,
     pub arg: usize,
+    /// Posição do cursor (em chars) dentro de `buf`.
+    pub cur: usize,
 }
 
 /// Sinal que o `Op::key` devolve pro app.
@@ -527,6 +519,7 @@ pub struct Op {
     pub sel: usize,
     pub arg_sel: usize,
     pub search: String,
+    pub search_cur: usize,
     pub searching: bool,
     pub editing: Option<Editing>,
     pub scroll: usize,
@@ -629,6 +622,7 @@ impl Op {
             sel: 0,
             arg_sel: 0,
             search: String::new(),
+            search_cur: 0,
             searching: false,
             editing: None,
             scroll: 0,
@@ -694,6 +688,7 @@ impl Op {
             self.ctx = ctx;
             self.cmds = cmds_estaticos(ctx);
             self.search.clear();
+            self.search_cur = 0;
             self.searching = false;
             self.sel = 0;
             self.editing = None;
@@ -895,38 +890,33 @@ impl Op {
     }
 
     fn key_search(&mut self, k: KeyEvent) -> Sig {
-        if eh_backspace(k) {
-            self.search.pop();
-            self.rebuild_view();
-            return Sig::Nada;
-        }
         match k.code {
-            KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) && !c.is_control() => {
-                self.search.push(c);
-                self.rebuild_view();
+            KeyCode::Enter => {
+                self.searching = false;
+                return Sig::Nada;
             }
-            KeyCode::Enter => self.searching = false,
             KeyCode::Esc => {
                 self.search.clear();
+                self.search_cur = 0;
                 self.searching = false;
                 self.rebuild_view();
+                return Sig::Nada;
             }
             _ => {}
+        }
+        let mut cur = self.search_cur;
+        if crate::util::edit_line(&mut self.search, &mut cur, &k) {
+            self.search_cur = cur;
+            self.rebuild_view();
         }
         Sig::Nada
     }
 
     fn key_editing(&mut self, k: KeyEvent) -> Sig {
-        let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
         let Some(ed) = self.editing.as_mut() else {
             return Sig::Nada;
         };
-        if eh_backspace(k) {
-            ed.buf.pop();
-            return Sig::Nada;
-        }
         match k.code {
-            KeyCode::Char(c) if !ctrl && !c.is_control() => ed.buf.push(c),
             KeyCode::Esc => self.editing = None,
             KeyCode::Enter => {
                 let ed = self.editing.take().unwrap();
@@ -934,7 +924,12 @@ impl Op {
                     a.value = ed.buf;
                 }
             }
-            _ => {}
+            _ => {
+                let mut cur = ed.cur;
+                if crate::util::edit_line(&mut ed.buf, &mut cur, &k) {
+                    ed.cur = cur;
+                }
+            }
         }
         Sig::Nada
     }
@@ -965,7 +960,8 @@ impl Op {
         if a.kind == ArgKind::Flag {
             a.alterna();
         } else {
-            self.editing = Some(Editing { buf: a.value.clone(), cmd: ci, arg });
+            let cur = a.value.chars().count();
+            self.editing = Some(Editing { buf: a.value.clone(), cmd: ci, arg, cur });
         }
     }
 
@@ -1003,6 +999,7 @@ impl Op {
             // Esc não sai mais da Operação (só Ctrl+D); aqui só limpa a busca
             KeyCode::Esc if !self.search.is_empty() => {
                 self.search.clear();
+                self.search_cur = 0;
                 self.rebuild_view();
             }
             _ => {}

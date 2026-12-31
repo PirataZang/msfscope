@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
 fn is_invisible(c: char) -> bool {
     matches!(c,
         '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}'
@@ -186,6 +188,52 @@ pub fn cache_path() -> Option<PathBuf> {
     Some(user_home()?.join(".msf4/store/modules_metadata.json"))
 }
 
+/// Índice em bytes do n-ésimo char de `s` (ou o fim).
+fn char_byte(s: &str, idx: usize) -> usize {
+    s.char_indices().nth(idx).map_or(s.len(), |(i, _)| i)
+}
+
+/// Edição de uma linha de texto com cursor, navegando entre as letras. `cur` é
+/// o índice do cursor em chars. Trata setas, Home/End, Backspace/Delete e a
+/// digitação de caracteres. Devolve `true` se consumiu a tecla; o chamador
+/// trata o resto (Enter, Esc, atalhos com Ctrl, navegação de lista).
+pub fn edit_line(buf: &mut String, cur: &mut usize, key: &KeyEvent) -> bool {
+    let n = buf.chars().count();
+    let c = (*cur).min(n);
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    // Backspace, incluindo terminais que mandam DEL/BS como char de controle e
+    // Ctrl+H. Ctrl/Alt+Backspace (apaga palavra) NÃO: fica pro chamador.
+    let backspace = match key.code {
+        KeyCode::Backspace => key.modifiers.is_empty(),
+        KeyCode::Char('\u{7f}') | KeyCode::Char('\u{8}') => true,
+        KeyCode::Char('h' | 'H') => ctrl,
+        _ => false,
+    };
+    if backspace {
+        if c > 0 {
+            buf.remove(char_byte(buf, c - 1));
+            *cur = c - 1;
+        }
+        return true;
+    }
+    match key.code {
+        KeyCode::Left => *cur = c.saturating_sub(1),
+        KeyCode::Right => *cur = (c + 1).min(n),
+        KeyCode::Home => *cur = 0,
+        KeyCode::End => *cur = n,
+        KeyCode::Delete if c < n => {
+            buf.remove(char_byte(buf, c));
+            *cur = c;
+        }
+        KeyCode::Char(ch) if !ctrl && !ch.is_control() => {
+            buf.insert(char_byte(buf, c), ch);
+            *cur = c + 1;
+        }
+        _ => return false,
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,6 +250,41 @@ mod tests {
         assert_eq!(base64(b"foo"), "Zm9v");
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"f"), "Zg==");
+    }
+
+    #[test]
+    fn edit_line_insere_e_navega() {
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        let mut s = String::from("abc");
+        let mut cur = 3;
+        // anda pra esquerda e insere no meio
+        assert!(edit_line(&mut s, &mut cur, &key(KeyCode::Left)));
+        assert_eq!(cur, 2);
+        assert!(edit_line(&mut s, &mut cur, &key(KeyCode::Char('X'))));
+        assert_eq!((s.as_str(), cur), ("abXc", 3));
+        // backspace apaga o char antes do cursor
+        assert!(edit_line(&mut s, &mut cur, &key(KeyCode::Backspace)));
+        assert_eq!((s.as_str(), cur), ("abc", 2));
+        // Delete apaga o char no cursor
+        assert!(edit_line(&mut s, &mut cur, &key(KeyCode::Delete)));
+        assert_eq!((s.as_str(), cur), ("ab", 2));
+        // Home/End
+        assert!(edit_line(&mut s, &mut cur, &key(KeyCode::Home)));
+        assert_eq!(cur, 0);
+        // Enter não é consumido
+        assert!(!edit_line(&mut s, &mut cur, &key(KeyCode::Enter)));
+    }
+
+    #[test]
+    fn edit_line_respeita_utf8() {
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        let mut s = String::from("ção");
+        let mut cur = 0;
+        edit_line(&mut s, &mut cur, &key(KeyCode::End));
+        assert_eq!(cur, 3);
+        edit_line(&mut s, &mut cur, &key(KeyCode::Left));
+        edit_line(&mut s, &mut cur, &key(KeyCode::Backspace)); // apaga 'ã'
+        assert_eq!(s, "ço");
     }
 
     #[test]

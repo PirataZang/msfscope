@@ -66,7 +66,7 @@ pub fn modules(c: &mut Canvas, app: &mut App, r: Rect) {
     c.put(i.x, i.y, "/", Ink::Acc, true);
     let w = i.width - 2;
     if typing {
-        input_at(c, i.x + 2, i.y, w, &app.query, Ink::Fg);
+        input_at(c, i.x + 2, i.y, w, &app.query, app.edit_cursor, Ink::Fg);
     } else if app.query.is_empty() {
         let tip = truncate("buscar (nome, CVE, porta, serviço...)", w as usize);
         c.put(i.x + 2, i.y, &tip, Ink::Dim, false);
@@ -266,7 +266,7 @@ pub fn usar(c: &mut Canvas, app: &mut App, r: Rect) {
                 let setg = app.is_setg(f);
                 let room = l.width.saturating_sub(if setg { 19 } else { 13 });
                 if sel && app.edit == Some(Edit::Field) {
-                    input_at(c, x, y, room, &f.value, Ink::Fg);
+                    input_at(c, x, y, room, &f.value, app.edit_cursor, Ink::Fg);
                 } else if f.value.is_empty() {
                     let tip = if f.required {
                         "obrigatório"
@@ -330,6 +330,7 @@ fn creating(c: &mut Canvas, app: &App, i: Rect, e: Edit, label: &str, top: bool)
         y,
         i.width.saturating_sub(w),
         &app.input,
+        app.edit_cursor,
         Ink::Fg,
     );
     // a lista vai abaixo do campo (topo) ou acima dele (rodapé)

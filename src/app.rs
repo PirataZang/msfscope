@@ -221,6 +221,8 @@ pub struct App {
 
     pub edit: Option<Edit>,
     pub input: String,
+    /// Posição do cursor (em chars) na linha que está sendo editada.
+    pub edit_cursor: usize,
     pub overlay: Option<Overlay>,
     pub overlay_cursor: usize,
     pub palette: Vec<Dest>,
@@ -896,14 +898,24 @@ impl App {
         });
     }
 
-    /// Roda o `.rc` selecionado num msfconsole de verdade (mesmo fluxo do Shift+R na Usar).
+    /// Nome do script selecionado + suas linhas (comandos iniciais da Operação).
+    pub fn script_init(&self) -> Option<(String, Vec<String>)> {
+        let (name, body) = self.scripts.get(self.sel[Sec::Scripts.index()])?;
+        if body.trim().is_empty() {
+            return None;
+        }
+        Some((name.clone(), body.lines().map(String::from).collect()))
+    }
+
+    /// Roda o `.rc` selecionado na tela de Operação (console embutido), com as
+    /// linhas do script como comandos iniciais.
     fn launch_script(&mut self) {
-        match self.scripts.get(self.sel[Sec::Scripts.index()]) {
-            Some((_, body)) if !body.trim().is_empty() => {
-                self.launch = Some(body.lines().map(String::from).collect());
-            }
-            Some(_) => self.say("Script vazio"),
-            None => {}
+        match self.script_init() {
+            Some((name, init)) => match crate::op::Op::start(name, None, None, &init) {
+                Ok(op) => self.op = Some(op),
+                Err(e) => self.say(format!("Operação: {e}")),
+            },
+            None => self.say("Script vazio"),
         }
     }
 
@@ -1301,6 +1313,8 @@ impl App {
             _ => String::new(),
         };
         self.edit = Some(e);
+        // cursor no fim do texto inicial
+        self.edit_cursor = self.edit_buf().map_or(0, |b| b.chars().count());
     }
 
     /// O texto que as teclas alteram agora.
@@ -1367,32 +1381,8 @@ impl App {
     fn edit_key(&mut self, key: KeyEvent) {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         match key.code {
-            KeyCode::Char('u') if ctrl => {
-                if let Some(b) = self.edit_buf() {
-                    b.clear();
-                }
-                self.typed();
-            }
-            KeyCode::Char(c) if !ctrl => {
-                if let Some(b) = self.edit_buf() {
-                    b.push(c);
-                }
-                self.typed();
-            }
-            _ if erases(&key) => {
-                // Ctrl+W, Ctrl+Backspace e Alt+Backspace apagam a palavra
-                let word = key.code == KeyCode::Char('w')
-                    || key.code == KeyCode::Backspace && !key.modifiers.is_empty();
-                if let Some(b) = self.edit_buf() {
-                    if word {
-                        let keep = b.trim_end().trim_end_matches(|c: char| !c.is_whitespace());
-                        b.truncate(keep.len());
-                    } else {
-                        b.pop();
-                    }
-                }
-                self.typed();
-            }
+            KeyCode::Enter => return self.commit(),
+            KeyCode::Esc => return self.close(),
             KeyCode::Up | KeyCode::Down => {
                 let d = if key.code == KeyCode::Up { -1 } else { 1 };
                 match self.edit {
@@ -1400,10 +1390,37 @@ impl App {
                     Some(Edit::Query) => self.move_by(d),
                     _ => {}
                 }
+                return;
             }
-            KeyCode::Enter => self.commit(),
-            KeyCode::Esc => self.close(),
+            KeyCode::Char('u') if ctrl => {
+                if let Some(b) = self.edit_buf() {
+                    b.clear();
+                }
+                self.edit_cursor = 0;
+                return self.typed();
+            }
             _ => {}
+        }
+        // apaga a palavra: Ctrl+W, Ctrl+Backspace, Alt+Backspace
+        let word = (ctrl && key.code == KeyCode::Char('w'))
+            || (key.code == KeyCode::Backspace && !key.modifiers.is_empty());
+        if word {
+            if let Some(b) = self.edit_buf() {
+                let keep = b.trim_end().trim_end_matches(|c: char| !c.is_whitespace());
+                b.truncate(keep.len());
+            }
+            self.edit_cursor = self.edit_buf().map_or(0, |b| b.chars().count());
+            return self.typed();
+        }
+        // edição normal com cursor (navega entre as letras)
+        let mut cur = self.edit_cursor;
+        let handled = self
+            .edit_buf()
+            .map(|b| crate::util::edit_line(b, &mut cur, &key))
+            .unwrap_or(false);
+        if handled {
+            self.edit_cursor = cur;
+            self.typed();
         }
     }
 
@@ -1704,7 +1721,6 @@ mod tests {
         let (none, ctrl, alt) = (KeyModifiers::NONE, KeyModifiers::CONTROL, KeyModifiers::ALT);
         for (code, mods, left) in [
             (KeyCode::Backspace, none, "smb açã"),
-            (KeyCode::Delete, none, "smb açã"),
             (KeyCode::Char('h'), ctrl, "smb açã"),
             (KeyCode::Char('w'), ctrl, "smb "),
             (KeyCode::Backspace, ctrl, "smb "),
@@ -1716,6 +1732,14 @@ mod tests {
             press(&mut a, code, mods);
             assert_eq!(a.query, left, "{code:?} {mods:?}");
         }
+        // Delete apaga pra frente: no fim não faz nada; no começo tira o 1º char
+        let mut a = app();
+        keys(&mut a, "/smb ação");
+        press(&mut a, KeyCode::Delete, none);
+        assert_eq!(a.query, "smb ação");
+        press(&mut a, KeyCode::Home, none);
+        press(&mut a, KeyCode::Delete, none);
+        assert_eq!(a.query, "mb ação");
         // depois do Enter, apagar reabre a busca; vazia, a tecla não faz nada
         let mut a = app();
         keys(&mut a, "/ab\n");
@@ -1824,8 +1848,8 @@ mod tests {
         a.set_field("RHOSTS", "10.0.0.5");
         a.set_field("LHOST", "10.0.0.1");
         keys(&mut a, "s\n"); // salva o script pelo modal
-        keys(&mut a, "6R"); // vai para Scripts e roda
-        let cmds = a.launch.take().expect("rodou o script");
+        keys(&mut a, "6"); // vai para Scripts
+        let (_, cmds) = a.script_init().expect("script selecionado");
         assert_eq!(cmds.first().unwrap(), &format!("use {EB}"));
         assert!(cmds.iter().any(|c| c == "set RHOSTS 10.0.0.5"));
         assert_eq!(cmds.last().unwrap(), "run");

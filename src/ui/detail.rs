@@ -219,7 +219,7 @@ fn module(c: &mut Canvas, app: &mut App, r: Rect) {
         }
         3 => refs(&mut l, &m),
         _ if app.edit == Some(Edit::Note) => {
-            input_at(c, i.x, i.y, i.width, &app.input, Ink::Fg);
+            input_at(c, i.x, i.y, i.width, &app.input, app.edit_cursor, Ink::Fg);
             return;
         }
         _ => match app.note(&m.fullname) {

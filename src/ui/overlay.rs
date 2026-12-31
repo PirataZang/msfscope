@@ -80,7 +80,7 @@ pub fn draw(c: &mut Canvas, app: &App) {
             let extra = app.scripts.len().min(5) as u16;
             let i = window(c, 58, extra + 5, "Salvar comandos num script", foot);
             c.put(i.x, i.y, "nome", Ink::Acc, true);
-            input_at(c, i.x + 5, i.y, i.width - 5, &app.input, Ink::Fg);
+            input_at(c, i.x + 5, i.y, i.width - 5, &app.input, app.edit_cursor, Ink::Fg);
             c.put(
                 i.x,
                 i.y + 2,
@@ -115,7 +115,7 @@ pub fn draw(c: &mut Canvas, app: &App) {
             if typing {
                 let y = i.bottom() - 1;
                 c.put(i.x, y, "nome", Ink::Acc, true);
-                input_at(c, i.x + 5, y, i.width - 5, &app.input, Ink::Fg);
+                input_at(c, i.x + 5, y, i.width - 5, &app.input, app.edit_cursor, Ink::Fg);
                 i.height -= 1;
             }
             let off = scroll_offset(0, cur, i.height as usize, n);
@@ -152,7 +152,7 @@ pub fn draw(c: &mut Canvas, app: &App) {
         Overlay::Palette => {
             let i = window(c, 70, 18, "Ir para", "");
             c.put(i.x, i.y, "›", Ink::Acc, true);
-            input_at(c, i.x + 2, i.y, i.width - 2, &app.input, Ink::Fg);
+            input_at(c, i.x + 2, i.y, i.width - 2, &app.input, app.edit_cursor, Ink::Fg);
             c.put(
                 i.x,
                 i.y + 1,
