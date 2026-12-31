@@ -145,6 +145,15 @@ fn run() -> io::Result<()> {
 }
 
 fn handle_mouse(app: &mut App, m: event::MouseEvent) {
+    // Na Operação, o scroll do mouse rola o console embutido.
+    if let Some(op) = app.op.as_mut() {
+        match m.kind {
+            MouseEventKind::ScrollUp => op.rolar(true),
+            MouseEventKind::ScrollDown => op.rolar(false),
+            _ => {}
+        }
+        return;
+    }
     match m.kind {
         MouseEventKind::Down(MouseButton::Left) => {
             if let Some((_, hit)) = app

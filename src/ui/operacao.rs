@@ -183,7 +183,8 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
         c.put(inner.x, inner.y, "sem argumentos", Ink::Dim, false);
     }
 
-    let col = inner.x + (inner.width / 2).min(18);
+    // rótulo ocupa a maior parte; o valor/estado fica numa coluna à direita
+    let col = inner.x + inner.width.saturating_sub(15);
     for (i, a) in cmd.args.iter().enumerate() {
         let y = inner.y + i as u16;
         if y >= inner.y + inner.height.saturating_sub(2) {
@@ -193,7 +194,12 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
         if sel {
             c.selected(Rect::new(inner.x, y, inner.width, 1), true);
         }
-        c.put(inner.x, y, &truncate(a.label, (col - inner.x) as usize), Ink::Fg, sel);
+        let rotulo = if a.flag.is_empty() {
+            a.label.clone()
+        } else {
+            format!("{}  {}", a.flag, a.label)
+        };
+        c.put(inner.x, y, &truncate(&rotulo, (col - inner.x) as usize), Ink::Fg, sel);
 
         let editando = matches!(op.editing.as_ref(), Some(e) if Some(e.cmd) == cur_idx && e.arg == i);
         match a.kind {
@@ -238,9 +244,9 @@ fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
 fn rodape(c: &mut Canvas, op: &crate::op::Op, a: Rect) {
     let y = a.height - 1;
     let hint = match op.focus {
-        Panel::Console => "Tab foco · PgUp/PgDn rola · Esc sai do console · Ctrl+C vai pro msf · Ctrl+D encerra",
-        Panel::Comandos => "Tab foco · ↑↓ move · / busca · Enter campos · ⇧R envia · Esc volta · Ctrl+D encerra",
-        Panel::Args => "Tab foco · ↑↓ move · Enter edita/liga · ⇧R envia · Esc volta · Ctrl+D encerra",
+        Panel::Console => "Tab foco · PgUp/PgDn ou scroll rola · Ctrl+C/Esc vão pro msf · Ctrl+D encerra",
+        Panel::Comandos => "Tab foco · ↑↓ move · / busca · Enter campos · ⇧R envia · Ctrl+D encerra",
+        Panel::Args => "Tab foco · ↑↓ move · Enter edita/liga · ⇧R envia · Ctrl+D encerra",
     };
     c.put(1, y, &truncate(hint, a.width as usize - 2), Ink::Dim, false);
 }
