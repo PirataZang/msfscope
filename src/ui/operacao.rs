@@ -13,20 +13,12 @@ use crate::ui::canvas::{Canvas, scroll_offset};
 use crate::ui::theme::Ink;
 use crate::util::truncate;
 
-/// Insere a barra do cursor `▏` na posição `cur` (em chars) do texto.
-fn com_cursor(s: &str, cur: usize) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let cur = cur.min(chars.len());
-    let esq: String = chars[..cur].iter().collect();
-    let dir: String = chars[cur..].iter().collect();
-    format!("{esq}▏{dir}")
-}
-
 pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(op) = app.op.as_mut() {
         op.sync_ctx();
         op.poll_help();
         op.aplicar_scroll();
+        op.ensure_builder();
     }
 
     let console = {
@@ -159,19 +151,13 @@ fn comandos(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     let mut y0 = inner.y;
     let mut lista_h = inner.height;
     if op.searching || !op.search.is_empty() {
-        let texto = if op.searching {
-            com_cursor(&op.search, op.search_cur)
-        } else {
-            op.search.clone()
-        };
         c.put(inner.x, y0, "buscar:", Ink::Sec, false);
-        c.put(
-            inner.x + 8,
-            y0,
-            &truncate(&texto, inner.width.saturating_sub(8) as usize),
-            Ink::Acc,
-            false,
-        );
+        let w = inner.width.saturating_sub(8);
+        if op.searching {
+            super::input_at(c, inner.x + 8, y0, w, &op.search, op.search_cur, Ink::Acc);
+        } else {
+            c.put(inner.x + 8, y0, &truncate(&op.search, w as usize), Ink::Acc, false);
+        }
         y0 += 1;
         lista_h = lista_h.saturating_sub(1);
     }
@@ -218,78 +204,59 @@ fn comandos(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
     }
 }
 
-/// Painel de baixo: os campos do comando escolhido, a linha montada e o enviar.
+/// Painel de baixo: o command builder. Uma linha editável no topo (o comando que
+/// o ⇧R manda pro console) e, embaixo, o `-h`/help do comando, rolável.
 fn args(c: &mut Canvas, op: &crate::op::Op, r: Rect) {
-    use crate::op::ArgKind;
     let on = op.focus == Panel::Args;
-    let inner = c.pane(r, "Campos", "Enter edita/liga · ⇧R envia", on, "↑↓ move");
-    if inner.width == 0 {
+    let inner = c.pane(r, "Command builder", "edite a linha · ⇧R envia", on, "↑↓ rola ajuda");
+    if inner.width == 0 || inner.height == 0 {
         return;
     }
     let Some(cmd) = op.atual() else {
+        c.put(inner.x, inner.y, "sem comando", Ink::Dim, false);
         return;
     };
-    let cur_idx = op.atual_idx();
 
-    if cmd.args.is_empty() {
-        c.put(inner.x, inner.y, "sem argumentos", Ink::Dim, false);
+    // linha editável (topo). Com foco, rola na horizontal pra acompanhar o cursor
+    // (o texto segue o que se digita em vez de cortar o fim com `…`).
+    c.put(inner.x, inner.y, "→", Ink::Acc, false);
+    let w = inner.width.saturating_sub(10);
+    if on {
+        super::input_at(c, inner.x + 2, inner.y, w, &op.builder, op.builder_cur, Ink::Ok);
+    } else {
+        c.put(inner.x + 2, inner.y, &truncate(&op.builder, w as usize), Ink::Ok, false);
     }
+    c.right(inner.x + inner.width, inner.y, "[ ⇧R ]", Ink::Acc, true);
 
-    // rótulo ocupa a maior parte; o valor/estado fica numa coluna à direita
-    let col = inner.x + inner.width.saturating_sub(15);
-    for (i, a) in cmd.args.iter().enumerate() {
-        let y = inner.y + i as u16;
-        if y >= inner.y + inner.height.saturating_sub(2) {
-            break;
-        }
-        let sel = on && i == op.arg_sel;
-        if sel {
-            c.selected(Rect::new(inner.x, y, inner.width, 1), true);
-        }
-        let rotulo = if a.flag.is_empty() {
-            a.label.clone()
-        } else {
-            format!("{}  {}", a.flag, a.label)
-        };
-        c.put(inner.x, y, &truncate(&rotulo, (col - inner.x) as usize), Ink::Fg, sel);
-
-        let editando = matches!(op.editing.as_ref(), Some(e) if Some(e.cmd) == cur_idx && e.arg == i);
-        match a.kind {
-            ArgKind::Flag => {
-                let (txt, ink) = if a.ligada() { ("[x] ligado", Ink::Ok) } else { ("[ ] desligado", Ink::Dim) };
-                c.put(col, y, txt, ink, false);
-            }
-            _ => {
-                let val = if editando {
-                    op.editing.as_ref().map_or(String::new(), |e| com_cursor(&e.buf, e.cur))
-                } else if a.value.is_empty() {
-                    "—".to_string()
-                } else {
-                    a.value.clone()
-                };
-                let ink = if editando {
-                    Ink::Acc
-                } else if a.value.is_empty() {
-                    Ink::Dim
-                } else {
-                    Ink::Hi
-                };
-                c.put(col, y, &truncate(&val, inner.width.saturating_sub(col - inner.x) as usize), ink, false);
-            }
-        }
+    // título da ajuda e, abaixo, o texto do `-h` rolável
+    if inner.height < 3 {
+        return;
     }
-
-    if inner.height >= 2 {
-        let y = inner.y + inner.height - 1;
-        c.put(inner.x, y, "→", Ink::Acc, false);
-        c.put(
-            inner.x + 2,
-            y,
-            &truncate(&cmd.linha(), inner.width.saturating_sub(10) as usize),
-            Ink::Ok,
-            false,
-        );
-        c.right(inner.x + inner.width, y, "[ ⇧R ]", Ink::Acc, true);
+    c.put(
+        inner.x,
+        inner.y + 1,
+        &truncate(&format!("ajuda · {}", cmd.nome), inner.width as usize),
+        Ink::Sec,
+        false,
+    );
+    let y0 = inner.y + 2;
+    let h = (inner.y + inner.height).saturating_sub(y0) as usize;
+    let texto = if !cmd.ajuda.is_empty() {
+        cmd.ajuda.as_str()
+    } else if op.buscando_ajuda() {
+        "buscando ajuda…"
+    } else if !cmd.dica.is_empty() {
+        cmd.dica.as_str()
+    } else {
+        "sem ajuda — ⇧R envia a linha assim mesmo"
+    };
+    let linhas: Vec<&str> = texto.lines().collect();
+    let off = op.ajuda_scroll.min(linhas.len().saturating_sub(1));
+    let col = op.ajuda_col;
+    for (i, l) in linhas.iter().skip(off).take(h).enumerate() {
+        // recorta a partir da coluna rolada (⇧←→) e trunca na largura do painel
+        let vis: String = l.chars().skip(col).collect();
+        c.put(inner.x, y0 + i as u16, &truncate(&vis, inner.width as usize), Ink::Fg, false);
     }
 }
 
@@ -297,8 +264,8 @@ fn rodape(c: &mut Canvas, op: &crate::op::Op, a: Rect) {
     let y = a.height - 1;
     let hint = match op.focus {
         Panel::Console => "Tab foco · PgUp/PgDn ou scroll rola · Ctrl+C/Esc vão pro msf · Ctrl+D encerra",
-        Panel::Comandos => "Tab foco · ↑↓ move · / busca · ? ajuda · Enter campos · ⇧R envia · Ctrl+D encerra",
-        Panel::Args => "Tab foco · ↑↓ move · ? ajuda · Enter edita/liga · ⇧R envia · Ctrl+D encerra",
+        Panel::Comandos => "Tab foco · ↑↓ move · / busca · ? ajuda · Enter builder · ⇧R envia · Ctrl+D encerra",
+        Panel::Args => "Tab foco · digite o comando · ↑↓ e ⇧←→ rolam ajuda · ⇧R envia · Ctrl+D encerra",
     };
     c.put(1, y, &truncate(hint, a.width as usize - 2), Ink::Dim, false);
 }

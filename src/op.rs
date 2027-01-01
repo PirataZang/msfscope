@@ -51,115 +51,27 @@ impl Ctx {
     }
 }
 
-/// Tipo de um campo de argumento.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ArgKind {
-    /// Valor com flag: `-p 4444`. Flag vazia = valor solto na linha.
-    Text,
-    /// Liga/desliga: só a flag entra na linha quando ligada (`-U`).
-    Flag,
-    /// Valor posicional, sem flag (`migrate PID`, `set OPÇÃO VALOR`).
-    Pos,
-}
-
-/// Um campo de argumento de um comando, preenchido como no formulário do Usar.
-#[derive(Clone)]
-pub struct Arg {
-    pub label: String,
-    pub flag: String,
-    pub kind: ArgKind,
-    pub value: String,
-}
-
-impl Arg {
-    fn text(label: &str, flag: &str, value: &str) -> Arg {
-        Arg { label: label.into(), flag: flag.into(), kind: ArgKind::Text, value: value.into() }
-    }
-    fn flag(label: &str, flag: &str, on: bool) -> Arg {
-        Arg { label: label.into(), flag: flag.into(), kind: ArgKind::Flag, value: if on { "on".into() } else { String::new() } }
-    }
-    fn pos(label: &str, value: &str) -> Arg {
-        Arg { label: label.into(), flag: String::new(), kind: ArgKind::Pos, value: value.into() }
-    }
-    pub fn ligada(&self) -> bool {
-        self.value == "on"
-    }
-    pub fn alterna(&mut self) {
-        self.value = if self.ligada() { String::new() } else { "on".into() };
-    }
-}
-
-/// Um comando do contexto, com seus campos de argumento e a categoria do `help`.
+/// Um comando do contexto: o nome, a dica do `help` e o texto cru do `-h`/help,
+/// que o command builder mostra embaixo da linha editável.
 #[derive(Clone)]
 pub struct Cmd {
     pub nome: String,
     pub cmd: String,
     pub dica: String,
     pub cat: String,
-    pub args: Vec<Arg>,
-    /// Texto cru do `-h`/help do comando (preenchido quando buscado). Mostrado no `?`.
+    /// Texto cru do `-h`/help do comando (preenchido quando buscado).
     pub ajuda: String,
 }
 
 impl Cmd {
-    fn new(cmd: &str, dica: &str, args: Vec<Arg>) -> Cmd {
+    fn new(cmd: &str, dica: &str) -> Cmd {
         Cmd {
             nome: cmd.into(),
             cmd: cmd.into(),
             dica: dica.into(),
             cat: String::new(),
-            args,
             ajuda: String::new(),
         }
-    }
-    /// A linha de comando montada a partir dos campos.
-    pub fn linha(&self) -> String {
-        let mut p = vec![self.cmd.clone()];
-        for a in &self.args {
-            match a.kind {
-                ArgKind::Flag => {
-                    if a.ligada() {
-                        p.push(a.flag.clone());
-                    }
-                }
-                ArgKind::Text => {
-                    if !a.value.trim().is_empty() {
-                        if !a.flag.is_empty() {
-                            p.push(a.flag.clone());
-                        }
-                        p.push(a.value.trim().to_string());
-                    }
-                }
-                ArgKind::Pos => {
-                    if !a.value.trim().is_empty() {
-                        p.push(a.value.trim().to_string());
-                    }
-                }
-            }
-        }
-        p.join(" ")
-    }
-}
-
-/// Campos conhecidos de alguns comandos. Os demais recebem um campo livre de args.
-fn args_for(nome: &str) -> Vec<Arg> {
-    match nome {
-        "run" => vec![Arg::pos("script + args", "")],
-        "exploit" => vec![Arg::flag("em segundo plano", "-j", true)],
-        "set" | "setg" => vec![Arg::pos("opção", ""), Arg::pos("valor", "")],
-        "show" => vec![Arg::pos("o quê", "options")],
-        "sessions" => vec![
-            Arg::flag("listar", "-l", true),
-            Arg::text("acessar (N)", "-i", ""),
-            Arg::text("encerrar (N)", "-k", ""),
-        ],
-        "jobs" => vec![Arg::flag("listar", "-l", true), Arg::flag("encerrar todas", "-K", false)],
-        "migrate" => vec![Arg::text("por nome", "-N", ""), Arg::pos("por pid", "")],
-        "download" => vec![Arg::pos("remoto", ""), Arg::pos("local", "")],
-        "upload" => vec![Arg::pos("local", ""), Arg::pos("remoto", "")],
-        "cat" | "edit" | "rm" | "cd" | "ls" => vec![Arg::pos("caminho", "")],
-        // sem args conhecidos, mas deixa um campo livre opcional
-        _ => vec![Arg::text("args", "", "")],
     }
 }
 
@@ -195,7 +107,7 @@ fn cmds_estaticos(ctx: Ctx) -> Vec<Cmd> {
     nomes
         .iter()
         .map(|(n, d)| {
-            let mut c = Cmd::new(n, d, args_for(n));
+            let mut c = Cmd::new(n, d);
             c.cat = "comuns".into();
             c
         })
@@ -322,166 +234,6 @@ fn limpa_ajuda(text: &str) -> String {
     linhas.join("\n").trim().to_string()
 }
 
-/// Parseia a saída de `<cmd> -h` em campos. Linhas de opção costumam ser
-/// `  -x <meta>  descrição` (com valor) ou `  -x  descrição` (liga/desliga).
-fn parse_opcoes(text: &str) -> Vec<Arg> {
-    let mut out: Vec<Arg> = Vec::new();
-    for line in text.lines() {
-        let t = line.trim();
-        if !t.starts_with('-') {
-            continue;
-        }
-        let flag = t.split_whitespace().next().unwrap_or("");
-        let core = flag.trim_start_matches('-');
-        if flag.len() < 2 || flag.len() > 20 || core.is_empty() {
-            continue;
-        }
-        if !core.chars().next().unwrap().is_ascii_alphabetic() {
-            continue;
-        }
-        // "-h"/"--help" é só a ajuda; não vira campo
-        if flag == "-h" || flag == "--help" {
-            continue;
-        }
-        if out.iter().any(|a| a.flag == flag) {
-            continue;
-        }
-        let resto = t[flag.len()..].trim_start();
-        let tem_valor = resto.starts_with('<') || resto.starts_with('[');
-        let desc = if tem_valor {
-            resto.split_once(char::is_whitespace).map(|x| x.1).unwrap_or("").trim()
-        } else {
-            resto
-        };
-        let label = if desc.is_empty() { flag.to_string() } else { traduzir(desc) };
-        if tem_valor {
-            out.push(Arg::text(&label, flag, ""));
-        } else {
-            out.push(Arg::flag(&label, flag, false));
-        }
-    }
-    out
-}
-
-/// Tradução palavra a palavra das descrições do `-h` (o msf só fala inglês).
-/// Glossário curto do vocabulário comum; o que não conhece fica como está.
-fn traduzir(desc: &str) -> String {
-    let mut out: Vec<String> = Vec::new();
-    for tok in desc.split_whitespace() {
-        let nucleo: String = tok.chars().filter(|c| c.is_alphanumeric()).collect();
-        match glossario(&nucleo.to_lowercase()) {
-            Some("") => {}                       // artigo: descarta
-            Some(pt) => out.push(pt.to_string()),
-            None => out.push(tok.to_string()),   // desconhecido/número/pontuação
-        }
-    }
-    let s = out.join(" ");
-    s.chars().take(48).collect()
-}
-
-fn glossario(w: &str) -> Option<&'static str> {
-    Some(match w {
-        "the" | "a" | "an" => "",
-        "to" => "para",
-        "in" => "em",
-        "of" => "de",
-        "on" => "em",
-        "as" => "como",
-        "and" => "e",
-        "or" => "ou",
-        "for" => "para",
-        "with" => "com",
-        "stream" => "stream",
-        "duration" => "duração",
-        "seconds" | "second" => "segundos",
-        "image" => "imagem",
-        "quality" => "qualidade",
-        "file" => "arquivo",
-        "files" => "arquivos",
-        "path" => "caminho",
-        "output" => "saída",
-        "format" => "formato",
-        "automatically" => "automaticamente",
-        "view" => "ver",
-        "help" => "ajuda",
-        "banner" => "",
-        "interval" => "intervalo",
-        "enable" => "ativar",
-        "disable" => "desativar",
-        "number" => "número",
-        "process" => "processo",
-        "migrate" => "migrar",
-        "local" => "local",
-        "remote" => "remoto",
-        "run" => "rodar",
-        "background" => "segundo plano",
-        "job" => "tarefa",
-        "session" => "sessão",
-        "time" => "tempo",
-        "wait" => "esperar",
-        "port" => "porta",
-        "host" => "host",
-        "address" => "endereço",
-        "listen" => "escutar",
-        "name" => "nome",
-        "directory" => "diretório",
-        "default" => "padrão",
-        "screenshot" => "captura",
-        "screen" => "tela",
-        "desktop" => "desktop",
-        "current" => "atual",
-        "user" => "usuário",
-        "password" => "senha",
-        "key" => "chave",
-        "value" => "valor",
-        "option" => "opção",
-        "options" => "opções",
-        "target" => "alvo",
-        "type" => "tipo",
-        "size" => "tamanho",
-        "width" => "largura",
-        "height" => "altura",
-        "color" => "cor",
-        "all" => "todos",
-        "list" => "listar",
-        "show" => "mostrar",
-        "set" => "definir",
-        "get" => "obter",
-        "start" => "iniciar",
-        "stop" => "parar",
-        "save" => "salvar",
-        "load" => "carregar",
-        "mouse" => "mouse",
-        "click" => "clique",
-        "move" => "mover",
-        "scroll" => "scroll",
-        "left" => "esquerdo",
-        "right" => "direito",
-        "up" => "cima",
-        "down" => "baixo",
-        "interactive" => "interativo",
-        "keystrokes" => "teclas",
-        "capture" => "capturar",
-        "record" => "gravar",
-        "audio" => "áudio",
-        "video" => "vídeo",
-        "webcam" => "webcam",
-        "camera" => "câmera",
-        "frame" => "quadro",
-        "frames" => "quadros",
-        _ => return None,
-    })
-}
-
-/// Edição inline do campo `arg` do comando `cmd` (índice absoluto em `cmds`).
-pub struct Editing {
-    pub buf: String,
-    pub cmd: usize,
-    pub arg: usize,
-    /// Posição do cursor (em chars) dentro de `buf`.
-    pub cur: usize,
-}
-
 /// Sinal que o `Op::key` devolve pro app.
 #[derive(PartialEq, Eq)]
 pub enum Sig {
@@ -503,6 +255,8 @@ enum FetchKind {
 struct Fetch {
     kind: FetchKind,
     started: Instant,
+    /// Probes restantes a tentar se este vier vazio (`help <cmd>`, `--help`, …).
+    rest: Vec<String>,
 }
 
 pub struct Op {
@@ -517,12 +271,19 @@ pub struct Op {
     pub view: Vec<usize>,
     /// Seleção dentro de `view`.
     pub sel: usize,
-    pub arg_sel: usize,
     pub search: String,
     pub search_cur: usize,
     pub searching: bool,
-    pub editing: Option<Editing>,
     pub scroll: usize,
+    /// Command builder: a linha editável que vai pro console no ⇧R, o cursor dela,
+    /// e de qual comando (índice absoluto em `cmds`) ela foi semeada.
+    pub builder: String,
+    pub builder_cur: usize,
+    pub builder_for: Option<usize>,
+    /// Rolagem do texto de ajuda (`-h`) exibido embaixo da linha: vertical e
+    /// horizontal (linhas de `Usage`/descrição passam da largura do painel).
+    pub ajuda_scroll: usize,
+    pub ajuda_col: usize,
     /// Overlay de ajuda (`?`): mostra o help cru do comando selecionado.
     pub mostrar_ajuda: bool,
 
@@ -620,12 +381,15 @@ impl Op {
             cmds: cmds_estaticos(Ctx::Msf),
             view: Vec::new(),
             sel: 0,
-            arg_sel: 0,
             search: String::new(),
             search_cur: 0,
             searching: false,
-            editing: None,
             scroll: 0,
+            builder: String::new(),
+            builder_cur: 0,
+            builder_for: None,
+            ajuda_scroll: 0,
+            ajuda_col: 0,
             mostrar_ajuda: false,
             capture,
             capturing,
@@ -665,7 +429,6 @@ impl Op {
         if self.sel >= self.view.len() {
             self.sel = self.view.len().saturating_sub(1);
         }
-        self.arg_sel = 0;
     }
 
     /// Comando selecionado agora (via `view`).
@@ -691,27 +454,31 @@ impl Op {
             self.search_cur = 0;
             self.searching = false;
             self.sel = 0;
-            self.editing = None;
+            self.builder_for = None;
             self.rebuild_view();
         }
         // pede o help do contexto uma vez
         if self.ctx.tem_help() && self.help_ctx != Some(self.ctx) && self.fetch.is_none() {
-            self.start_fetch(FetchKind::Help, "help");
+            self.start_fetch(FetchKind::Help, "help", Vec::new());
         }
     }
 
-    /// Limpa a captura e manda `cmd`, marcando o que estamos buscando.
-    fn start_fetch(&mut self, kind: FetchKind, cmd: &str) {
+    /// Limpa a captura e manda `cmd`, guardando os probes restantes pra tentar caso
+    /// este venha vazio. Marca o que estamos buscando.
+    fn start_fetch(&mut self, kind: FetchKind, cmd: &str, rest: Vec<String>) {
         if let Ok(mut c) = self.capture.lock() {
             c.clear();
         }
         self.capturing.store(true, Ordering::Relaxed);
-        self.fetch = Some(Fetch { kind, started: Instant::now() });
+        self.fetch = Some(Fetch { kind, started: Instant::now(), rest });
         self.send(cmd);
     }
 
-    /// Busca as opções do comando `ci` rodando `<cmd> -h`, se ainda não buscou.
-    fn request_args(&mut self, ci: usize) {
+    /// Busca a ajuda do comando `ci` pro command builder. Tenta `<cmd> -h`,
+    /// `help <cmd>` e `<cmd> --help` em ordem, parando no primeiro que traz texto,
+    /// pra não correr o risco de ficar sem ajuda embaixo. Comandos de controle de
+    /// sessão (background/exit) só levam `help <cmd>`, que nunca os executa.
+    fn request_help(&mut self, ci: usize) {
         if self.fetch.is_some() || !self.ctx.tem_help() {
             return;
         }
@@ -719,13 +486,14 @@ impl Op {
         if self.args_done.contains(&cmd.nome) {
             return;
         }
-        // Comandos de controle de sessão ignoram o `-h` e executam mesmo assim
-        // (background/exit te tiram do meterpreter), então não fazemos o probe.
-        if !probe_seguro(&cmd.nome) {
-            return;
-        }
         let nome = cmd.nome.clone();
-        self.start_fetch(FetchKind::Args(ci), &format!("{nome} -h"));
+        let mut probes = if probe_seguro(&nome) {
+            vec![format!("{nome} -h"), format!("help {nome}"), format!("{nome} --help")]
+        } else {
+            vec![format!("help {nome}")]
+        };
+        let first = probes.remove(0);
+        self.start_fetch(FetchKind::Args(ci), &first, probes);
     }
 
     /// Chamado a cada quadro: quando a saída da captura assenta, parseia conforme o
@@ -746,7 +514,7 @@ impl Op {
         if !settled && started.elapsed() <= Duration::from_secs(5) {
             return;
         }
-        self.fetch = None;
+        let rest = self.fetch.take().map(|f| f.rest).unwrap_or_default();
         self.capturing.store(false, Ordering::Relaxed);
 
         match kind {
@@ -755,30 +523,33 @@ impl Op {
                 if parsed.len() >= 4 {
                     self.cmds = parsed
                         .into_iter()
-                        .map(|(cat, nome, desc)| Cmd {
-                            args: args_for(&nome),
-                            nome: nome.clone(),
-                            cmd: nome,
-                            dica: desc,
-                            cat,
-                            ajuda: String::new(),
+                        .map(|(cat, nome, desc)| {
+                            let mut c = Cmd::new(&nome, &desc);
+                            c.cat = cat;
+                            c
                         })
                         .collect();
                     self.sel = 0;
+                    self.builder_for = None;
                     self.rebuild_view();
                 }
                 self.help_ctx = Some(self.ctx);
             }
             FetchKind::Args(ci) => {
-                let opts = parse_opcoes(&texto);
                 let bruto = limpa_ajuda(&texto);
+                let util = bruto.lines().filter(|l| !l.trim().is_empty()).count() >= 2;
+                // veio vazio e ainda há probe pra tentar (`help <cmd>`, `--help`)
+                let mut rest = rest;
+                if !util && !rest.is_empty() {
+                    let next = rest.remove(0);
+                    self.start_fetch(FetchKind::Args(ci), &next, rest);
+                    return;
+                }
                 if let Some(cmd) = self.cmds.get_mut(ci) {
-                    self.args_done.insert(cmd.nome.clone());
-                    cmd.ajuda = bruto;
-                    // só troca se o parse achou opções de verdade
-                    if !opts.is_empty() {
-                        cmd.args = opts;
+                    if util {
+                        cmd.ajuda = bruto;
                     }
+                    self.args_done.insert(cmd.nome.clone());
                 }
             }
         }
@@ -868,9 +639,6 @@ impl Op {
         if self.searching {
             return self.key_search(k);
         }
-        if self.editing.is_some() {
-            return self.key_editing(k);
-        }
         if k.code == KeyCode::Tab {
             self.cycle_focus();
             return Sig::Nada;
@@ -912,66 +680,41 @@ impl Op {
         Sig::Nada
     }
 
-    fn key_editing(&mut self, k: KeyEvent) -> Sig {
-        let Some(ed) = self.editing.as_mut() else {
-            return Sig::Nada;
-        };
-        match k.code {
-            KeyCode::Esc => self.editing = None,
-            KeyCode::Enter => {
-                let ed = self.editing.take().unwrap();
-                if let Some(a) = self.cmds.get_mut(ed.cmd).and_then(|c| c.args.get_mut(ed.arg)) {
-                    a.value = ed.buf;
-                }
-            }
-            _ => {
-                let mut cur = ed.cur;
-                if crate::util::edit_line(&mut ed.buf, &mut cur, &k) {
-                    ed.cur = cur;
-                }
-            }
-        }
-        Sig::Nada
-    }
-
     fn mover_cmd(&mut self, d: isize) {
         let n = self.view.len();
         if n == 0 {
             return;
         }
         self.sel = self.sel.saturating_add_signed(d).min(n - 1);
-        self.arg_sel = 0;
     }
 
-    fn mover_arg(&mut self, d: isize) {
-        let n = self.atual().map(|c| c.args.len()).unwrap_or(0);
-        if n == 0 {
-            return;
+    /// Semeia a linha editável com o nome do comando selecionado quando a seleção
+    /// muda. O usuário completa o resto a partir da ajuda; ⇧R manda essa linha.
+    pub fn ensure_builder(&mut self) {
+        let idx = self.atual_idx();
+        if self.builder_for != idx {
+            self.builder = self.atual().map(|c| c.cmd.clone()).unwrap_or_default();
+            self.builder_cur = self.builder.chars().count();
+            self.builder_for = idx;
+            self.ajuda_scroll = 0;
+            self.ajuda_col = 0;
         }
-        self.arg_sel = self.arg_sel.saturating_add_signed(d).min(n - 1);
     }
 
-    fn ativar_campo(&mut self) {
-        let Some(ci) = self.atual_idx() else { return };
-        let arg = self.arg_sel;
-        let Some(a) = self.cmds.get_mut(ci).and_then(|c| c.args.get_mut(arg)) else {
-            return;
-        };
-        if a.kind == ArgKind::Flag {
-            a.alterna();
-        } else {
-            let cur = a.value.chars().count();
-            self.editing = Some(Editing { buf: a.value.clone(), cmd: ci, arg, cur });
-        }
+    /// Há uma busca de ajuda de comando em andamento? (pro builder mostrar "buscando…")
+    pub fn buscando_ajuda(&self) -> bool {
+        self.fetch.as_ref().is_some_and(|f| matches!(f.kind, FetchKind::Args(_)))
     }
 
     fn enviar(&mut self) {
-        if let Some(c) = self.atual() {
-            let linha = c.linha();
-            self.send(&linha);
-            self.focus = Panel::Console;
-            self.scroll = 0;
+        self.ensure_builder();
+        let linha = self.builder.trim().to_string();
+        if linha.is_empty() {
+            return;
         }
+        self.send(&linha);
+        self.focus = Panel::Console;
+        self.scroll = 0;
     }
 
     /// Abre o overlay de ajuda do comando selecionado; busca o `-h` se faltar.
@@ -979,7 +722,7 @@ impl Op {
         self.mostrar_ajuda = true;
         let falta = self.atual().map(|c| c.ajuda.is_empty()).unwrap_or(false);
         if falta && let Some(ci) = self.atual_idx() {
-            self.request_args(ci);
+            self.request_help(ci);
         }
     }
 
@@ -991,8 +734,9 @@ impl Op {
             KeyCode::Char('?') => self.abrir_ajuda(),
             KeyCode::Enter => {
                 self.focus = Panel::Args;
+                self.ensure_builder();
                 if let Some(ci) = self.atual_idx() {
-                    self.request_args(ci); // busca as opções do comando (meterpreter)
+                    self.request_help(ci); // carrega o `-h` embaixo do builder
                 }
             }
             KeyCode::Char('R') => self.enviar(),
@@ -1007,14 +751,39 @@ impl Op {
         Sig::Nada
     }
 
+    /// Command builder: a linha editável (⇧R manda) com a ajuda rolável embaixo.
     fn key_args(&mut self, k: KeyEvent) -> Sig {
+        self.ensure_builder();
+        let shift = k.modifiers.contains(KeyModifiers::SHIFT);
+        let (linhas, largura) = self
+            .atual()
+            .map(|c| {
+                (
+                    c.ajuda.lines().count(),
+                    c.ajuda.lines().map(|l| l.chars().count()).max().unwrap_or(0),
+                )
+            })
+            .unwrap_or((0, 0));
         match k.code {
-            KeyCode::Up | KeyCode::Char('k') => self.mover_arg(-1),
-            KeyCode::Down | KeyCode::Char('j') => self.mover_arg(1),
-            KeyCode::Char('e') | KeyCode::Enter | KeyCode::Char(' ') => self.ativar_campo(),
-            KeyCode::Char('?') => self.abrir_ajuda(),
+            // ↑↓ / PgUp/PgDn rolam a ajuda na vertical; ⇧←→ na horizontal.
+            // (Left/Right sozinhos ficam pro cursor da linha editável.)
+            KeyCode::Up => self.ajuda_scroll = self.ajuda_scroll.saturating_sub(1),
+            KeyCode::Down => self.ajuda_scroll = (self.ajuda_scroll + 1).min(linhas.saturating_sub(1)),
+            KeyCode::PageUp => self.ajuda_scroll = self.ajuda_scroll.saturating_sub(PAGINA),
+            KeyCode::PageDown => {
+                self.ajuda_scroll = (self.ajuda_scroll + PAGINA).min(linhas.saturating_sub(1));
+            }
+            KeyCode::Left if shift => self.ajuda_col = self.ajuda_col.saturating_sub(8),
+            KeyCode::Right if shift => self.ajuda_col = (self.ajuda_col + 8).min(largura.saturating_sub(1)),
+            // ⇧R manda a linha. 'R' literal não dá pra digitar aqui (raro em comando).
             KeyCode::Char('R') => self.enviar(),
-            _ => {}
+            KeyCode::Enter => self.enviar(),
+            _ => {
+                let mut cur = self.builder_cur;
+                if crate::util::edit_line(&mut self.builder, &mut cur, &k) {
+                    self.builder_cur = cur;
+                }
+            }
         }
         Sig::Nada
     }
@@ -1089,13 +858,19 @@ mod tests {
     }
 
     #[test]
-    fn command_assembles_line_from_fields() {
-        let c = Cmd::new("migrate", "", vec![Arg::text("por nome", "-N", "explorer.exe")]);
-        assert_eq!(c.linha(), "migrate -N explorer.exe");
-        let c = Cmd::new("sessions", "", vec![Arg::flag("listar", "-l", false), Arg::text("acessar", "-i", "2")]);
-        assert_eq!(c.linha(), "sessions -i 2");
-        let c = Cmd::new("run", "", vec![]);
-        assert_eq!(c.linha(), "run");
+    fn builder_seeds_name_and_edits() {
+        let mut op = test_op();
+        op.cmds = vec![Cmd::new("migrate", "muda de processo")];
+        op.rebuild_view();
+        op.sel = 0;
+        op.focus = Panel::Args;
+        op.ensure_builder();
+        assert_eq!(op.builder, "migrate");
+        // digitar completa a linha; ⇧R é que manda (aqui só checamos a edição)
+        for ch in " -N explorer.exe".chars() {
+            op.key(KeyEvent::from(KeyCode::Char(ch)));
+        }
+        assert_eq!(op.builder, "migrate -N explorer.exe");
     }
 
     #[test]
@@ -1147,42 +922,7 @@ Group B
     }
 
     #[test]
-    fn options_parsed_from_dash_h() {
-        let h = "\
-Usage: mouse [options]
-
-OPTIONS:
-
-    -c <opt>  Clicar (1 esquerdo, 2 direito)
-    -m <opt>  Mover para X,Y
-    -h        Ajuda
-";
-        let args = parse_opcoes(h);
-        assert!(args.iter().any(|a| a.flag == "-c" && a.kind == ArgKind::Text));
-        assert!(args.iter().any(|a| a.flag == "-m" && a.kind == ArgKind::Text));
-        assert!(!args.iter().any(|a| a.flag == "-h"), "-h é só ajuda, não vira campo");
-    }
-
-    #[test]
-    fn options_parsed_from_real_meterpreter_help() {
-        // formato real do meterpreter: sem metavar, descrição logo após a flag
-        let h = "\
-Usage: ps [ options ] pattern
-
-OPTIONS:
-
-    -A   Filter on architecture
-    -h   Help menu.
-    -U   Filter on user name
-";
-        let args = parse_opcoes(h);
-        assert!(args.iter().any(|a| a.flag == "-A"), "achou -A");
-        assert!(args.iter().any(|a| a.flag == "-U"), "achou -U");
-        assert!(!args.iter().any(|a| a.flag == "-h"), "-h não vira campo");
-    }
-
-    #[test]
-    fn enter_loads_args_from_dash_h() {
+    fn enter_loads_help_from_dash_h() {
         use std::time::{Duration, Instant};
         // console falso: imprime um prompt e, pra cada linha recebida, devolve um
         // bloco OPTIONS seguido de novo prompt de meterpreter.
@@ -1193,23 +933,54 @@ OPTIONS:
         op.ctx = Ctx::Meterpreter;
         op.help_ctx = Some(Ctx::Meterpreter);
         op.fetch = None;
-        op.cmds = vec![Cmd::new("screenshare", "ver tela", vec![])];
+        op.cmds = vec![Cmd::new("screenshare", "ver tela")];
         op.rebuild_view();
         op.sel = 0;
         op.focus = Panel::Comandos;
-        // Enter dispara a busca das opções do comando
+        // Enter semeia o builder e dispara a busca da ajuda do comando
         op.key(KeyEvent::from(KeyCode::Enter));
+        assert_eq!(op.builder, "screenshare", "Enter semeia a linha editável");
         let t0 = Instant::now();
         while t0.elapsed() < Duration::from_secs(3) {
             op.poll_help();
-            if op.cmds[0].args.iter().any(|a| a.flag == "-a") {
+            if op.cmds[0].ajuda.contains("-a") {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        let flags: Vec<_> = op.cmds[0].args.iter().map(|a| a.flag.clone()).collect();
-        assert!(flags.iter().any(|f| f == "-a"), "args não carregaram: {flags:?}");
-        assert!(flags.iter().any(|f| f == "-b"), "args: {flags:?}");
+        let ajuda = &op.cmds[0].ajuda;
+        assert!(ajuda.contains("-a") && ajuda.contains("-b"), "ajuda não carregou: {ajuda:?}");
+        assert!(!ajuda.contains("meterpreter >"), "prompt vazou: {ajuda:?}");
+    }
+
+    #[test]
+    fn help_fallback_tries_next_probe_when_empty() {
+        use std::time::{Duration, Instant};
+        // console que responde VAZIO ao `-h` (só o prompt) mas dá conteúdo ao
+        // `help <cmd>`: o fallback tem que chegar no segundo probe.
+        let script = "printf 'meterpreter > '; while IFS= read -r l; do \
+            case \"$l\" in \
+              'help '*) printf '\\nUsage do help\\n    linha util\\nmeterpreter > ' ;; \
+              *) printf '\\nmeterpreter > ' ;; \
+            esac; done";
+        let mut op = Op::spawn("sh", &["-c", script], "m".into(), None, None, &[]).unwrap();
+        std::thread::sleep(Duration::from_millis(150));
+        op.ctx = Ctx::Meterpreter;
+        op.help_ctx = Some(Ctx::Meterpreter);
+        op.fetch = None;
+        op.cmds = vec![Cmd::new("sysinfo", "dados")];
+        op.rebuild_view();
+        op.sel = 0;
+        op.request_help(0);
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(4) {
+            op.poll_help();
+            if !op.cmds[0].ajuda.is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(op.cmds[0].ajuda.contains("linha util"), "fallback não achou: {:?}", op.cmds[0].ajuda);
     }
 
     #[test]
@@ -1230,22 +1001,12 @@ OPTIONS:
     }
 
     #[test]
-    fn traduzir_renders_portuguese() {
-        let t = traduzir("The stream duration in seconds");
-        assert!(t.contains("duração"), "{t}");
-        assert!(t.contains("segundos"), "{t}");
-        assert!(!t.contains("The"), "artigo deveria sumir: {t}");
-        // palavra fora do glossário fica em inglês
-        assert!(traduzir("foobar").contains("foobar"));
-    }
-
-    #[test]
     fn search_filters_commands() {
         let mut op = test_op();
         op.cmds = vec![
-            Cmd::new("getuid", "quem", vec![]),
-            Cmd::new("sysinfo", "dados", vec![]),
-            Cmd::new("getpid", "processo", vec![]),
+            Cmd::new("getuid", "quem"),
+            Cmd::new("sysinfo", "dados"),
+            Cmd::new("getpid", "processo"),
         ];
         op.search = "get".into();
         op.rebuild_view();
